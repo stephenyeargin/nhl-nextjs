@@ -94,6 +94,16 @@ describe('formatters extra coverage', () => {
     expect(html).toContain('class="text-xl font-bold mb-4"'); // h2
   });
 
+  test('formatMarkdownContent strips trailing segments from player links', () => {
+    const html = formatMarkdownContent(
+      '<a href="https://www.nhl.com/player/taylor-hall-8475791/stats">A</a> <a href="/player/8475791/game-log?season=2025">B</a>'
+    );
+    expect(html).toContain('href="/player/taylor-hall-8475791"');
+    expect(html).toContain('href="/player/8475791"');
+    expect(html).not.toContain('/stats');
+    expect(html).not.toContain('game-log');
+  });
+
   test('formatStatValue percentage stats', () => {
     expect(formatStatValue('powerPlayPctg', 0.123)).toBe('12.3%');
     expect(formatStatValue('faceoffWinningPctg', 0.555)).toBe('55.5%');

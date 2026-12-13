@@ -259,6 +259,7 @@ export const formatMarkdownContent = (content: string | undefined | null): strin
       '<a href="/$3/$2">$4</a>'
     )
     .replace(/https:\/\/www\.nhl\.com\//g, '/')
+    .replace(/href="\/player\/([^/"?#]+)[^"]*"/g, 'href="/player/$1"')
     .replace(/<p>/g, '<p class="mb-4">')
     .replace(/<a\s/g, '<a class="underline" ')
     .replace(/<h2>/g, '<h2 class="text-xl font-bold mb-4">')
