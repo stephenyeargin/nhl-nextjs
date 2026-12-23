@@ -296,15 +296,15 @@ const GamePage: React.FC = () => {
                                 <>Unnamed</>
                               )}
                             </span>
-                            <div className="col-span-10 flex">
+                            <div className="col-span-10 flex items-center">
                               <TeamLogo
                                 src={logos[shot.teamAbbrev?.default || '']}
                                 alt="Logo"
-                                className="w-8 h-8"
+                                className="w-10 h-10"
                                 team={shot.teamAbbrev?.default}
                               />
                               <span className="capitalize">
-                                {shot.shotType} •{' '}
+                                {shot.shotType ? shot.shotType : 'No Shot'} •{' '}
                                 {(SHOOTOUT_RESULT as Record<string, string>)[shot.result || ''] ||
                                   shot.result}
                               </span>
@@ -401,7 +401,7 @@ const GamePage: React.FC = () => {
                                 <TeamLogo
                                   src={logos[goal.teamAbbrev?.default || '']}
                                   alt="Logo"
-                                  className="w-8 h-8 mr-2"
+                                  className="w-10 h-10 mr-2"
                                   team={goal.teamAbbrev?.default}
                                 />
                                 <div className="text-sm">
