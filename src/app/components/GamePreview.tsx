@@ -6,7 +6,7 @@ import Headshot from './Headshot';
 import StatsTable from './StatsTable';
 import { formatStat } from '../utils/formatters';
 import TeamLogo from './TeamLogo';
-import { getTeamDataByAbbreviation } from '../utils/teamData';
+import { getGameTeamData } from '../utils/teamColors';
 import TeamToggle from './TeamToggle';
 import PlayerLink from './PlayerLink';
 
@@ -122,8 +122,9 @@ const GamePreview: React.FC<GamePreviewProps> = ({ game }) => {
   logos[homeTeam.abbrev] = homeTeam.logo || '';
   logos[awayTeam.abbrev] = awayTeam.logo || '';
 
-  homeTeam.data = getTeamDataByAbbreviation(homeTeam.abbrev, true) || {};
-  awayTeam.data = getTeamDataByAbbreviation(awayTeam.abbrev, false) || {};
+  const { awayTeamData, homeTeamData } = getGameTeamData(awayTeam.abbrev, homeTeam.abbrev);
+  homeTeam.data = homeTeamData;
+  awayTeam.data = awayTeamData;
 
   const handleStatTeamClick = (team: 'awayTeam' | 'homeTeam') => {
     setActiveStatTeam(team);

@@ -7,7 +7,7 @@ import PlayerLink from './PlayerLink';
 import { useGameContext } from '../contexts/GameContext';
 import Scoreboard from './Scoreboard';
 import TeamLogo from './TeamLogo';
-import { getTeamDataByAbbreviation } from '../utils/teamData';
+import { getGameTeamData } from '../utils/teamColors';
 import {
   GAME_STATES,
   GAME_REPORT_NAMES,
@@ -127,14 +127,12 @@ const GameSidebar = () => {
   const { gameVideo } = rightRail;
 
   // Enrich team objects (mutating like original implementation to preserve downstream expectations)
-  homeTeam.data = getTeamDataByAbbreviation(game.homeTeam.abbrev, true) || {
-    teamColor: '#999',
-    secondaryTeamColor: '#000',
-  };
-  awayTeam.data = getTeamDataByAbbreviation(game.awayTeam.abbrev, false) || {
-    teamColor: '#999',
-    secondaryTeamColor: '#000',
-  };
+  const { awayTeamData, homeTeamData } = getGameTeamData(
+    game.awayTeam.abbrev,
+    game.homeTeam.abbrev
+  );
+  homeTeam.data = homeTeamData;
+  awayTeam.data = awayTeamData;
 
   // Logos map
   const logos: Record<string, string> = {

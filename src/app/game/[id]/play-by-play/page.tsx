@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { getTeamDataByAbbreviation } from '@/app/utils/teamData';
+import { getGameTeamData } from '@/app/utils/teamColors';
 import { useGameContext } from '@/app/contexts/GameContext';
 import GameBodySkeleton from '@/app/components/GameBodySkeleton';
 import { notFound, useParams } from 'next/navigation';
@@ -129,8 +129,12 @@ const PlayByPlay: React.FC = () => {
   }
 
   const { homeTeam, awayTeam, game } = gameData as GameDataForPlayByPlay;
-  homeTeam.data = getTeamDataByAbbreviation(game.homeTeam.abbrev, true) || {};
-  awayTeam.data = getTeamDataByAbbreviation(game.awayTeam.abbrev, false) || {};
+  const { awayTeamData, homeTeamData } = getGameTeamData(
+    game.awayTeam.abbrev,
+    game.homeTeam.abbrev
+  );
+  homeTeam.data = homeTeamData;
+  awayTeam.data = awayTeamData;
 
   const filteredPlays = (playByPlay.plays || []).filter((p: PlayRow) => {
     let includePlay = true;
@@ -153,10 +157,10 @@ const PlayByPlay: React.FC = () => {
 
   const lookupTeamDataByTeamId = (teamId: number) => {
     if (teamId === awayTeam.id) {
-      return getTeamDataByAbbreviation(awayTeam.abbrev, false);
+      return awayTeamData;
     }
     if (teamId === homeTeam.id) {
-      return getTeamDataByAbbreviation(homeTeam.abbrev, true);
+      return homeTeamData;
     }
 
     return {};

@@ -1,6 +1,6 @@
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import GameCompanion, { accentColor } from './GameCompanion';
+import GameCompanion from './GameCompanion';
 import { GameContext } from '../contexts/GameContext';
 
 jest.mock('./TeamLogo', () => {
@@ -27,7 +27,7 @@ const game = (awayScore: number, overrides: Record<string, unknown> = {}) => ({
   periodDescriptor: { number: 2, periodType: 'REG', maxRegulationPeriods: 3 },
   clock: { timeRemaining: '12:34', running: false, inIntermission: false },
   situation: {
-    awayTeam: { strength: 5 },
+    awayTeam: { strength: 5, situationDescriptions: ['PP'] },
     homeTeam: { strength: 4 },
     timeRemaining: '01:30',
   },
@@ -149,6 +149,81 @@ describe('GameCompanion', () => {
     );
   });
 
+  it('labels a pulled goalie as an empty net rather than a power play', () => {
+    render(
+      wrap(
+        game(0, {
+          situation: {
+            awayTeam: { strength: 5 },
+            homeTeam: { strength: 6, situationDescriptions: ['EN'] },
+          },
+        })
+      )
+    );
+
+    expect(screen.getByText(/HOM Empty net/)).toBeInTheDocument();
+    expect(screen.queryByText(/ PP/)).not.toBeInTheDocument();
+  });
+
+  it('keeps assists on older goals in the shorter rows', () => {
+    const g = game(3, { gameState: 'OFF' });
+    const goals = (g.summary.scoring[0].goals as Record<string, unknown>[]).map((goal, i) => ({
+      ...goal,
+      lastName: { default: `Scorer${i}` },
+      assists: i === 0 ? [{ lastName: { default: 'Helper' }, name: { default: 'H. Helper' } }] : [],
+    }));
+    g.summary.scoring[0].goals = goals as (typeof g.summary.scoring)[0]['goals'];
+    render(wrap(g));
+
+    expect(screen.getByText('Helper')).toBeInTheDocument();
+    expect(screen.getAllByText('Unassisted')).toHaveLength(2);
+  });
+
+  const shootoutEvents = [
+    { sequence: 1, teamAbbrev: { default: 'AWY' }, lastName: { default: 'Miss' }, result: 'save' },
+    { sequence: 2, teamAbbrev: { default: 'HOM' }, lastName: { default: 'Saved' }, result: 'save' },
+    {
+      sequence: 3,
+      teamAbbrev: { default: 'AWY' },
+      firstName: { default: 'Sam' },
+      lastName: { default: 'Deke' },
+      result: 'goal',
+    },
+  ];
+
+  it('shows the shootout tally and labels the winner after a shootout', () => {
+    const g = game(1, {
+      gameState: 'OFF',
+      periodDescriptor: { number: 5, periodType: 'SO', maxRegulationPeriods: 3 },
+    });
+    g.summary.scoring[0].periodDescriptor = { number: 5, periodType: 'SO' };
+    (g.summary as Record<string, unknown>).shootout = { events: shootoutEvents };
+    render(wrap(g));
+
+    expect(screen.getByText('Final/SO')).toBeInTheDocument();
+    expect(screen.getByText('Shootout')).toBeInTheDocument();
+    expect(screen.getByText('Shootout winner')).toBeInTheDocument();
+    expect(screen.getByText('SO')).toBeInTheDocument();
+    expect(screen.getAllByTitle(/· Goal$/)).toHaveLength(1);
+    expect(screen.getAllByTitle('Not taken')).toHaveLength(1);
+  });
+
+  it('replaces On Ice with the shootout during a live shootout', () => {
+    const g = game(0, {
+      periodDescriptor: { number: 5, periodType: 'SO', maxRegulationPeriods: 3 },
+      situation: undefined,
+    });
+    (g.summary as Record<string, unknown>).shootout = { events: shootoutEvents };
+    render(wrap(g));
+
+    expect(screen.getByText('Shootout', { selector: 'div' })).toBeInTheDocument();
+    expect(screen.getByText('1–0')).toBeInTheDocument();
+    expect(screen.getByText('Attempts')).toBeInTheDocument();
+    expect(screen.getByText('Sam Deke')).toBeInTheDocument();
+    expect(screen.getAllByTitle('Not taken')).toHaveLength(3);
+    expect(screen.queryByText('On Ice')).not.toBeInTheDocument();
+  });
+
   it('shows a goal alert when a score increases', () => {
     const { rerender } = render(wrap(game(0)));
     expect(screen.queryByText('Goal!')).not.toBeInTheDocument();
@@ -231,23 +306,5 @@ describe('GameCompanion', () => {
     expect(screen.getByText('AWY · 2G 0A')).toBeInTheDocument();
     expect(await screen.findByText('A. Goalie')).toBeInTheDocument();
     expect(screen.queryByText('Latest Plays')).not.toBeInTheDocument();
-  });
-});
-
-describe('accentColor', () => {
-  const team = (abbrev: string) => ({ abbrev });
-
-  it('keeps a primary color that reads on the dark background', () => {
-    expect(accentColor(team('CAR'), true)).toBe('#c8102e');
-  });
-
-  it('falls back to the secondary color when the primary is too dark', () => {
-    expect(accentColor(team('TBL'), true)).toBe('#FFFFFF');
-    expect(accentColor(team('FLA'), true)).toBe('#c8102E');
-  });
-
-  it('lightens the primary color when neither color reads', () => {
-    expect(accentColor(team('WPG'), true)).not.toBe('#041e42');
-    expect(accentColor(team('WPG'), true)).toMatch(/^#[0-9a-f]{6}$/);
   });
 });
