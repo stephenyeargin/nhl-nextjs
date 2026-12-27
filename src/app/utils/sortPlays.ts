@@ -83,6 +83,24 @@ export const comparePlaysByRecency = (a: SortablePlay, b: SortablePlay): number 
   return eventIdB - eventIdA;
 };
 
+export const sortPlaysByTimeRemaining = <T extends SortablePlay>(plays: T[]): T[] =>
+  [...plays].sort((a, b) => {
+    const periodDiff = (b.periodDescriptor?.number ?? 0) - (a.periodDescriptor?.number ?? 0);
+    if (periodDiff !== 0) {
+      return periodDiff;
+    }
+    const remainingA = parseClockToSeconds(a.timeRemaining) ?? Number.POSITIVE_INFINITY;
+    const remainingB = parseClockToSeconds(b.timeRemaining) ?? Number.POSITIVE_INFINITY;
+    if (remainingA !== remainingB) {
+      return remainingA - remainingB;
+    }
+
+    return (
+      (b.sortOrder ?? Number.NEGATIVE_INFINITY) - (a.sortOrder ?? Number.NEGATIVE_INFINITY) ||
+      (parseEventId(b.eventId) ?? 0) - (parseEventId(a.eventId) ?? 0)
+    );
+  });
+
 export const sortPlaysByRecency = <T extends SortablePlay>(plays: T[]): T[] => {
   return [...plays].sort(comparePlaysByRecency);
 };

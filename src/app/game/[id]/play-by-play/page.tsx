@@ -12,6 +12,7 @@ import PlayTable from '@/app/components/PlayTable';
 import PlayEventDetails from '@/app/components/PlayEventDetails';
 import TeamLogoByTeamId from '@/app/components/TeamLogoByTeamId';
 import { sortPlaysByRecency } from '@/app/utils/sortPlays';
+import { isPlainKeyPress } from '@/app/utils/keyboard';
 
 type PlayRow = React.ComponentProps<typeof PlayTable>['plays'][number];
 type RosterSpots = React.ComponentProps<typeof PlayEventDetails>['rosterSpots'];
@@ -96,6 +97,25 @@ const PlayByPlay: React.FC = () => {
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, []);
+
+  const periodCount = (gameData?.game as PlayByPlayGame | undefined)?.periodDescriptor?.number ?? 3;
+
+  useEffect(() => {
+    const handlePeriodKey = (e: KeyboardEvent) => {
+      if (!isPlainKeyPress(e) || !/^[0-9]$/.test(e.key)) {
+        return;
+      }
+      const period = Number(e.key);
+      if (period > periodCount) {
+        return;
+      }
+      e.preventDefault();
+      setActivePeriod(period);
+    };
+    window.addEventListener('keydown', handlePeriodKey);
+
+    return () => window.removeEventListener('keydown', handlePeriodKey);
+  }, [periodCount]);
 
   if (errorState) {
     throw errorState;

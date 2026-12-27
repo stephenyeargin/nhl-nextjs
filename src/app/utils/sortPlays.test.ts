@@ -1,4 +1,4 @@
-import { sortPlaysByRecency } from './sortPlays';
+import { sortPlaysByRecency, sortPlaysByTimeRemaining } from './sortPlays';
 
 describe('sortPlaysByRecency', () => {
   test('uses game clock recency over sortOrder when delayed plays are inserted', () => {
@@ -78,5 +78,17 @@ describe('sortPlaysByRecency', () => {
     ]);
 
     expect(sorted.map((play) => play.eventId)).toEqual([2, 1]);
+  });
+});
+
+describe('sortPlaysByTimeRemaining', () => {
+  test('orders by period, then time remaining, regardless of sortOrder', () => {
+    const sorted = sortPlaysByTimeRemaining([
+      { eventId: 1, periodDescriptor: { number: 1 }, timeRemaining: '01:00', sortOrder: 300 },
+      { eventId: 2, periodDescriptor: { number: 2 }, timeRemaining: '15:00', sortOrder: 10 },
+      { eventId: 3, periodDescriptor: { number: 2 }, timeRemaining: '12:00', sortOrder: 5 },
+      { eventId: 4, periodDescriptor: { number: 2 }, timeRemaining: '12:00', sortOrder: 6 },
+    ]);
+    expect(sorted.map((p) => p.eventId)).toEqual([4, 3, 2, 1]);
   });
 });
