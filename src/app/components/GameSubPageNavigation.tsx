@@ -92,10 +92,6 @@ const adjacentTab = (ctx: ShortcutContext, step: number) => {
   return tabs[(current + step + tabs.length) % tabs.length];
 };
 
-const openFullscreen = () => {
-  document.documentElement.requestFullscreen?.().catch(() => undefined);
-};
-
 const GameSubPageNavigation: React.FC = () => {
   const [audioPlayerUrl, setAudioPlayerUrl] = useState<string | null>(null);
   const [audioPlayerLabel, setAudioPlayerLabel] = useState<string | null>(null);
@@ -137,7 +133,6 @@ const GameSubPageNavigation: React.FC = () => {
         router.push(shortcut.href);
       } else if (shortcut.key === 'f') {
         setShortcutsOpen(false);
-        openFullscreen();
         setCompanionOpen(true);
       } else if (shortcut.key === '?') {
         setShortcutsOpen((open) => !open);
@@ -209,10 +204,7 @@ const GameSubPageNavigation: React.FC = () => {
           <button
             className="hidden font-bold underline md:inline"
             title="Fullscreen mode (F)"
-            onClick={() => {
-              openFullscreen();
-              setCompanionOpen(true);
-            }}
+            onClick={() => setCompanionOpen(true)}
           >
             <FontAwesomeIcon icon={faExpand} fixedWidth className="mr-1" />
             Fullscreen Mode

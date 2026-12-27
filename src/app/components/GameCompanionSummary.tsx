@@ -196,11 +196,11 @@ const GameCompanionSummary: React.FC<GameCompanionSummaryProps> = ({
                       </td>
                       <td colSpan={3} className="text-center">
                         {g.saves ?? 0}/{g.shotsAgainst ?? 0}{' '}
-                        <span className="text-[1.9vh] text-slate-400">SV</span>
+                        <span className="text-[1.9vh] text-slate-400">
+                          SV{g.shotsAgainst ? ` · ${formatStat(g.savePctg, 3)}` : ''}
+                        </span>
                       </td>
-                      <td className="text-right text-slate-400">
-                        {g.shotsAgainst ? formatStat(g.savePctg, 3) : '-'}
-                      </td>
+                      <td className="text-right text-slate-400">{g.toi}</td>
                     </tr>
                   ))}
               </tbody>

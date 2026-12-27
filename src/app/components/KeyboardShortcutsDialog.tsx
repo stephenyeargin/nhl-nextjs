@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect } from 'react';
+import { useModalDialog } from '@/app/hooks/useModalDialog';
 
 export interface KeyboardShortcut {
   key: string;
@@ -16,6 +17,8 @@ const KeyboardShortcutsDialog: React.FC<KeyboardShortcutsDialogProps> = ({
   shortcuts,
   onClose,
 }) => {
+  const dialogRef = useModalDialog();
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -28,23 +31,24 @@ const KeyboardShortcutsDialog: React.FC<KeyboardShortcutsDialogProps> = ({
   }, [onClose]);
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-      onClick={onClose}
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="keyboard-shortcuts-title"
+      className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-lg border p-0 text-sm text-inherit shadow-lg backdrop:bg-black/50"
+      style={{ background: 'var(--background)' }}
+      onCancel={(e) => e.preventDefault()}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) {
+          onClose();
+        }
+      }}
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="keyboard-shortcuts-title"
-        className="w-full max-w-sm rounded-lg border p-5 text-sm shadow-lg"
-        style={{ background: 'var(--background)' }}
-        onClick={(e) => e.stopPropagation()}
-      >
+      <div className="p-5">
         <div className="mb-4 flex items-center justify-between">
           <h2 id="keyboard-shortcuts-title" className="text-lg font-bold">
             Keyboard Shortcuts
           </h2>
-          <button onClick={onClose} className="text-xs font-bold underline">
+          <button onClick={onClose} className="text-xs font-bold underline" data-autofocus>
             Close
           </button>
         </div>
@@ -59,7 +63,7 @@ const KeyboardShortcutsDialog: React.FC<KeyboardShortcutsDialogProps> = ({
           ))}
         </ul>
       </div>
-    </div>
+    </dialog>
   );
 };
 

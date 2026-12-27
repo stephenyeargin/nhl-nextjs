@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCheck, faCompress, faExpand, faXmark } from '@fortawesome/free-solid-svg-icons';
 import { useGameContext } from '@/app/contexts/GameContext';
@@ -16,6 +16,8 @@ import {
   formatTextColorByBackgroundColor,
 } from '@/app/utils/formatters';
 import { sortPlaysByTimeRemaining } from '@/app/utils/sortPlays';
+import { isPlainKeyPress } from '@/app/utils/keyboard';
+import { useModalDialog } from '@/app/hooks/useModalDialog';
 import { formatPlayDescription, formatPlayLabel } from '@/app/utils/playDescriptions';
 import { PENALTY_DESCRIPTIONS, SHOOTOUT_RESULT, TEAM_STATS } from '@/app/utils/constants';
 import type { Game, GameTeam, PeriodDescriptor } from '@/app/types/game';
@@ -189,9 +191,16 @@ const ClippedList: React.FC<ClippedListProps> = ({
 const useWakeLock = () => {
   useEffect(() => {
     let lock: WakeLockSentinel | null = null;
+    let disposed = false;
     const acquire = async () => {
       try {
-        lock = (await navigator.wakeLock?.request('screen')) ?? null;
+        const sentinel = (await navigator.wakeLock?.request('screen')) ?? null;
+        if (disposed) {
+          sentinel?.release().catch(() => undefined);
+
+          return;
+        }
+        lock = sentinel;
       } catch {
         lock = null;
       }
@@ -205,6 +214,7 @@ const useWakeLock = () => {
     document.addEventListener('visibilitychange', onVisibility);
 
     return () => {
+      disposed = true;
       document.removeEventListener('visibilitychange', onVisibility);
       lock?.release().catch(() => undefined);
     };
@@ -259,24 +269,56 @@ const GameCompanion: React.FC<GameCompanionProps> = ({ onClose }) => {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [goalAlert, setGoalAlert] = useState<{ team: GameTeam; isHome: boolean } | null>(null);
   const lastScore = useRef<{ away: number; home: number } | null>(null);
+  const togglingFullscreen = useRef(false);
+  const dialogRef = useModalDialog();
+  const fullscreenRef = useRef<HTMLDivElement>(null);
 
   useWakeLock();
 
+  // The view's own container goes fullscreen (rather than the page, which would cover the modal
+  // dialog, or the dialog itself, which browsers refuse). The opening click or key press still
+  // counts as the required gesture.
   useEffect(() => {
-    const onChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !document.fullscreenElement) {
+    fullscreenRef.current?.requestFullscreen?.().catch(() => undefined);
+  }, []);
+
+  const toggleFullscreen = useCallback(() => {
+    if (document.fullscreenElement) {
+      togglingFullscreen.current = true;
+      document.exitFullscreen();
+    } else {
+      fullscreenRef.current?.requestFullscreen?.().catch(() => undefined);
+    }
+  }, []);
+
+  const exit = useCallback(() => {
+    if (document.fullscreenElement) {
+      document.exitFullscreen();
+    }
+    onClose();
+  }, [onClose]);
+
+  useEffect(() => {
+    const onChange = () => {
+      const active = Boolean(document.fullscreenElement);
+      setIsFullscreen(active);
+      // Leaving browser fullscreen any way other than our own toggle (Esc, browser UI)
+      // means the visitor wants the regular page back.
+      if (!active && !togglingFullscreen.current) {
         onClose();
       }
-      if (e.key === 'f' || e.key === 'F') {
-        if (document.fullscreenElement) {
-          document.exitFullscreen();
-        } else {
-          document.documentElement.requestFullscreen?.().catch(() => undefined);
-        }
+      togglingFullscreen.current = false;
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        exit();
+      } else if ((e.key === 'f' || e.key === 'F') && isPlainKeyPress(e)) {
+        e.preventDefault();
+        toggleFullscreen();
       }
     };
-    onChange();
+    setIsFullscreen(Boolean(document.fullscreenElement));
     document.addEventListener('fullscreenchange', onChange);
     window.addEventListener('keydown', onKey);
     const prevOverflow = document.body.style.overflow;
@@ -287,7 +329,7 @@ const GameCompanion: React.FC<GameCompanionProps> = ({ onClose }) => {
       window.removeEventListener('keydown', onKey);
       document.body.style.overflow = prevOverflow;
     };
-  }, [onClose]);
+  }, [onClose, exit, toggleFullscreen]);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
@@ -297,13 +339,12 @@ const GameCompanion: React.FC<GameCompanionProps> = ({ onClose }) => {
       timer = setTimeout(() => setIdle(true), IDLE_MS);
     };
     wake();
-    window.addEventListener('mousemove', wake);
-    window.addEventListener('touchstart', wake);
+    const events = ['mousemove', 'touchstart', 'keydown', 'focusin'];
+    events.forEach((name) => window.addEventListener(name, wake));
 
     return () => {
       clearTimeout(timer);
-      window.removeEventListener('mousemove', wake);
-      window.removeEventListener('touchstart', wake);
+      events.forEach((name) => window.removeEventListener(name, wake));
     };
   }, []);
 
@@ -427,14 +468,6 @@ const GameCompanion: React.FC<GameCompanionProps> = ({ onClose }) => {
 
     return `${formatPeriodLabel(periodDescriptor)}${clock?.inIntermission ? ' Intermission' : ''}`;
   })();
-
-  const toggleFullscreen = () => {
-    if (document.fullscreenElement) {
-      document.exitFullscreen();
-    } else {
-      document.documentElement.requestFullscreen?.().catch(() => undefined);
-    }
-  };
 
   const dimmed = (team: GameTeam) =>
     isFinal && (team.score ?? 0) < (team === homeTeam ? awayScore : homeScore) ? 'opacity-50' : '';
@@ -830,268 +863,273 @@ const GameCompanion: React.FC<GameCompanionProps> = ({ onClose }) => {
     </>
   );
 
-  const exit = () => {
-    if (document.fullscreenElement) {
-      document.exitFullscreen();
-    }
-    onClose();
-  };
-
   return (
-    <div
-      className={`fixed inset-0 z-[100] flex flex-col overflow-hidden bg-slate-950 text-white ${idle ? 'cursor-none' : ''}`}
-      role="dialog"
+    <dialog
+      ref={dialogRef}
+      className="fixed inset-0 z-[100] m-0 h-full max-h-none w-full max-w-none overflow-hidden border-0 bg-slate-950 p-0 text-white"
       aria-label="Fullscreen mode"
+      onCancel={(e) => e.preventDefault()}
     >
-      <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-4 bg-slate-950 p-6 text-center md:hidden">
-        <p className="text-lg font-bold">Fullscreen mode needs a wider screen</p>
-        <p className="text-sm text-slate-400">
-          Use a screen at least 768px wide, such as a tablet or laptop.
-        </p>
-        <button
-          onClick={exit}
-          className="rounded-sm bg-white/10 px-4 py-2 text-sm font-bold hover:bg-white/20"
-        >
-          Exit
-        </button>
-      </div>
       <div
-        className="h-[1vh]"
-        style={{ background: `linear-gradient(to right, ${awayColor} 50%, ${homeColor} 50%)` }}
-      />
-
-      <div
-        className={`absolute right-4 top-4 z-10 flex gap-2 transition-opacity duration-500 ${idle ? 'pointer-events-none opacity-0' : 'opacity-100'}`}
+        ref={fullscreenRef}
+        className={`relative flex h-full w-full flex-col overflow-hidden bg-slate-950 ${idle ? 'cursor-none' : ''}`}
       >
-        <button
-          onClick={toggleFullscreen}
-          className="rounded-sm bg-white/10 px-3 py-2 text-sm font-bold hover:bg-white/20"
-          title="Toggle fullscreen (F)"
-        >
-          <FontAwesomeIcon icon={isFullscreen ? faCompress : faExpand} fixedWidth />
-        </button>
-        <button
-          onClick={exit}
-          className="rounded-sm bg-white/10 px-3 py-2 text-sm font-bold hover:bg-white/20"
-          title="Exit fullscreen mode (Esc)"
-        >
-          <FontAwesomeIcon icon={faXmark} fixedWidth /> Exit
-        </button>
-      </div>
-
-      <header className="grid grid-cols-[minmax(0,1fr)_minmax(8vw,auto)_24vw_minmax(8vw,auto)_minmax(0,1fr)] items-center gap-[1vw] px-[4vw] pb-[4vh] pt-[5vh]">
-        {renderTeamInfo(awayTeam, false)}
-        {renderScore(awayTeam)}
-        <div className="flex flex-col items-center text-center">
-          <div
-            className={`rounded-sm px-[1.2vw] py-[0.3vh] text-[2.8vh] font-bold uppercase tracking-wider ${isLive ? 'bg-red-800' : 'bg-white/10'}`}
+        <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-4 bg-slate-950 p-6 text-center md:hidden">
+          <p className="text-lg font-bold">Fullscreen mode needs a wider screen</p>
+          <p className="text-sm text-slate-400">
+            Use a screen at least 768px wide, such as a tablet or laptop.
+          </p>
+          <button
+            onClick={exit}
+            className="rounded-sm bg-white/10 px-4 py-2 text-sm font-bold hover:bg-white/20"
           >
-            {statusLabel}
-          </div>
-          {isLive && clock?.timeRemaining && periodDescriptor?.periodType !== 'SO' && (
-            <div
-              className={`mt-[1vh] text-[10vh] font-black tabular-nums leading-none ${!clock.inIntermission && !clock.running ? 'text-slate-400' : ''}`}
-              title={!clock.inIntermission && !clock.running ? 'Clock stopped' : undefined}
-            >
-              <GameClock
-                timeRemaining={clock.timeRemaining}
-                running={clock.inIntermission || clock.running}
-              />
-            </div>
-          )}
-          {isLive && isShootout && (
-            <div className="mt-[1vh] text-[10vh] font-black tabular-nums leading-none">
-              {shootoutGoals(awayTeam)}–{shootoutGoals(homeTeam)}
-            </div>
-          )}
-          {situationBadge && isLive && !isShootout && (
-            <div
-              className="mt-[1.5vh] inline-flex items-center gap-[0.8vw] whitespace-nowrap rounded-sm px-[1vw] py-[0.3vh] text-[2.4vh] font-bold uppercase"
-              style={{
-                backgroundColor: teamColor(situationBadge.team, situationBadge.team === homeTeam),
-                color: formatTextColorByBackgroundColor(
-                  teamColor(situationBadge.team, situationBadge.team === homeTeam)
-                ),
-              }}
-            >
-              {situationBadge.team.abbrev} {situationBadge.labels.join(' · ')} · {awayStrength}-on-
-              {homeStrength}
-              {situation?.timeRemaining && (
-                <span className="tabular-nums">
-                  <GameClock
-                    timeRemaining={situation.timeRemaining}
-                    running={clock?.running && !clock?.inIntermission}
-                  />
-                </span>
-              )}
-            </div>
-          )}
+            Exit
+          </button>
         </div>
-        {renderScore(homeTeam)}
-        {renderTeamInfo(homeTeam, true)}
-      </header>
+        <div
+          className="h-[1vh]"
+          style={{ background: `linear-gradient(to right, ${awayColor} 50%, ${homeColor} 50%)` }}
+        />
 
-      <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,1fr)] gap-[2.5vw] px-[4vw] pb-[4vh]">
-        {showSummary && game.id ? (
-          <>
-            <section className="flex min-h-0 flex-col rounded-xl bg-white/[0.04] p-[3vh]">
-              {shootoutAttempts.length > 0 && renderShootout()}
-              {renderScoring()}
-            </section>
-            <section className="flex min-h-0 flex-col overflow-hidden rounded-xl bg-white/[0.04] p-[3vh]">
-              <GameCompanionSummary
-                key={`${gameState}-${periodDescriptor?.number}`}
-                gameId={game.id}
-                away={{ team: awayTeam, color: awayColor }}
-                home={{ team: homeTeam, color: homeColor }}
-                threeStars={isFinal ? (summary?.threeStars as ThreeStar[] | undefined) : undefined}
-              />
-            </section>
-          </>
-        ) : (
-          <>
-            <section className="flex min-h-0 flex-col rounded-xl bg-white/[0.04] p-[3vh]">
-              <h2 className="mb-[1.5vh] text-[2.6vh] font-bold uppercase tracking-widest text-slate-400">
-                Latest Plays
-              </h2>
-              <ul className="min-h-0 flex-1 space-y-[2vh] overflow-hidden">
-                {recentPlays.length === 0 && (
-                  <li className="text-[2.6vh] text-slate-500">No plays yet.</li>
+        <div
+          className={`absolute right-4 top-4 z-10 flex gap-2 transition-opacity duration-500 ${idle ? 'pointer-events-none opacity-0' : 'opacity-100'}`}
+        >
+          <button
+            onClick={toggleFullscreen}
+            className="rounded-sm bg-white/10 px-3 py-2 text-sm font-bold hover:bg-white/20"
+            title="Toggle fullscreen (F)"
+          >
+            <FontAwesomeIcon icon={isFullscreen ? faCompress : faExpand} fixedWidth />
+          </button>
+          <button
+            onClick={exit}
+            className="rounded-sm bg-white/10 px-3 py-2 text-sm font-bold hover:bg-white/20"
+            title="Exit fullscreen mode (Esc)"
+            data-autofocus
+          >
+            <FontAwesomeIcon icon={faXmark} fixedWidth /> Exit
+          </button>
+        </div>
+
+        <header className="grid grid-cols-[minmax(0,1fr)_minmax(8vw,auto)_24vw_minmax(8vw,auto)_minmax(0,1fr)] items-center gap-[1vw] px-[4vw] pb-[4vh] pt-[5vh]">
+          {renderTeamInfo(awayTeam, false)}
+          {renderScore(awayTeam)}
+          <div className="flex flex-col items-center text-center">
+            <div
+              className={`rounded-sm px-[1.2vw] py-[0.3vh] text-[2.8vh] font-bold uppercase tracking-wider ${isLive ? 'bg-red-800' : 'bg-white/10'}`}
+            >
+              {statusLabel}
+            </div>
+            {isLive && clock?.timeRemaining && periodDescriptor?.periodType !== 'SO' && (
+              <div
+                className={`mt-[1vh] text-[10vh] font-black tabular-nums leading-none ${!clock.inIntermission && !clock.running ? 'text-slate-400' : ''}`}
+                title={!clock.inIntermission && !clock.running ? 'Clock stopped' : undefined}
+              >
+                <GameClock
+                  timeRemaining={clock.timeRemaining}
+                  running={clock.inIntermission || clock.running}
+                />
+              </div>
+            )}
+            {isLive && isShootout && (
+              <div className="mt-[1vh] text-[10vh] font-black tabular-nums leading-none">
+                {shootoutGoals(awayTeam)}–{shootoutGoals(homeTeam)}
+              </div>
+            )}
+            {situationBadge && isLive && !isShootout && (
+              <div
+                className="mt-[1.5vh] inline-flex items-center gap-[0.8vw] whitespace-nowrap rounded-sm px-[1vw] py-[0.3vh] text-[2.4vh] font-bold uppercase"
+                style={{
+                  backgroundColor: teamColor(situationBadge.team, situationBadge.team === homeTeam),
+                  color: formatTextColorByBackgroundColor(
+                    teamColor(situationBadge.team, situationBadge.team === homeTeam)
+                  ),
+                }}
+              >
+                {situationBadge.team.abbrev} {situationBadge.labels.join(' · ')} · {awayStrength}
+                -on-
+                {homeStrength}
+                {situation?.timeRemaining && (
+                  <span className="tabular-nums">
+                    <GameClock
+                      timeRemaining={situation.timeRemaining}
+                      running={clock?.running && !clock?.inIntermission}
+                    />
+                  </span>
                 )}
-                {recentPlays.map((play, i) => {
-                  const team = teamById(play.details?.eventOwnerTeamId);
-                  const label = formatPlayLabel(play.typeDescKey);
-                  const description = formatPlayDescription(play, roster);
+              </div>
+            )}
+          </div>
+          {renderScore(homeTeam)}
+          {renderTeamInfo(homeTeam, true)}
+        </header>
+
+        <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,1fr)] gap-[2.5vw] px-[4vw] pb-[4vh]">
+          {showSummary && game.id ? (
+            <>
+              <section className="flex min-h-0 flex-col rounded-xl bg-white/[0.04] p-[3vh]">
+                {shootoutAttempts.length > 0 && renderShootout()}
+                {renderScoring()}
+              </section>
+              <section className="flex min-h-0 flex-col overflow-hidden rounded-xl bg-white/[0.04] p-[3vh]">
+                <GameCompanionSummary
+                  key={`${gameState}-${periodDescriptor?.number}`}
+                  gameId={game.id}
+                  away={{ team: awayTeam, color: awayColor }}
+                  home={{ team: homeTeam, color: homeColor }}
+                  threeStars={
+                    isFinal ? (summary?.threeStars as ThreeStar[] | undefined) : undefined
+                  }
+                />
+              </section>
+            </>
+          ) : (
+            <>
+              <section className="flex min-h-0 flex-col rounded-xl bg-white/[0.04] p-[3vh]">
+                <h2 className="mb-[1.5vh] text-[2.6vh] font-bold uppercase tracking-widest text-slate-400">
+                  Latest Plays
+                </h2>
+                <ul className="min-h-0 flex-1 space-y-[2vh] overflow-hidden">
+                  {recentPlays.length === 0 && (
+                    <li className="text-[2.6vh] text-slate-500">No plays yet.</li>
+                  )}
+                  {recentPlays.map((play, i) => {
+                    const team = teamById(play.details?.eventOwnerTeamId);
+                    const label = formatPlayLabel(play.typeDescKey);
+                    const description = formatPlayDescription(play, roster);
+
+                    return (
+                      <li
+                        key={play.eventId ?? i}
+                        className={`flex items-center gap-[1vw] ${i === 0 ? '' : 'opacity-60'} ${play.typeDescKey === 'goal' ? 'text-yellow-300' : ''}`}
+                      >
+                        <span className="w-[4.5vw] shrink-0 text-[2.4vh] tabular-nums text-slate-400">
+                          {play.timeRemaining}
+                        </span>
+                        {team ? (
+                          <TeamLogo
+                            team={team.abbrev}
+                            colorMode="dark"
+                            noLink
+                            className="h-[4vh] w-[4vh] shrink-0"
+                          />
+                        ) : (
+                          <span className="w-[4vh] shrink-0" />
+                        )}
+                        <div className="min-w-0">
+                          <div className="truncate text-[2.6vh] font-semibold">{label}</div>
+                          {description && description.toLowerCase() !== label.toLowerCase() && (
+                            <div className="line-clamp-2 text-[2.2vh] text-slate-400">
+                              {description}
+                            </div>
+                          )}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+
+              <section className="flex min-h-0 flex-col rounded-xl bg-white/[0.04] p-[3vh]">
+                {isLive && isShootout ? (
+                  <>
+                    {renderShootout()}
+                    {renderShootoutAttempts()}
+                  </>
+                ) : showOnIce ? (
+                  renderOnIce()
+                ) : (
+                  renderScoring()
+                )}
+              </section>
+            </>
+          )}
+          <section className="flex min-h-0 flex-col rounded-xl bg-white/[0.04] p-[3vh]">
+            {linescore?.byPeriod &&
+              linescore.byPeriod.length > 0 &&
+              renderPeriodTable(linescore.byPeriod, linescore.totals, 'Goals')}
+            {renderShotsByPeriod()}
+            <h2 className="mb-[1vh] text-[2.6vh] font-bold uppercase tracking-widest text-slate-400">
+              Game Stats
+            </h2>
+            <div className="shrink-0 space-y-[0.8vh]">
+              {rawStats.length === 0 && (
+                <div className="text-[2.6vh] text-slate-500">No stats yet.</div>
+              )}
+              {rawStats.length > 0 &&
+                (['powerPlay', ...STAT_ROWS] as (keyof typeof TEAM_STATS)[]).map((key) => {
+                  const s = stats[key];
+                  if (!s) {
+                    return null;
+                  }
+                  const isPP = key === 'powerPlay';
+                  const away = isPP ? 0 : Number(s.awayValue) || 0;
+                  const home = isPP ? 0 : Number(s.homeValue) || 0;
+                  const total = away + home;
+                  const awayPct = total > 0 ? (away / total) * 100 : 50;
 
                   return (
-                    <li
-                      key={play.eventId ?? i}
-                      className={`flex items-center gap-[1vw] ${i === 0 ? '' : 'opacity-60'} ${play.typeDescKey === 'goal' ? 'text-yellow-300' : ''}`}
-                    >
-                      <span className="w-[4.5vw] shrink-0 text-[2.4vh] tabular-nums text-slate-400">
-                        {play.timeRemaining}
-                      </span>
-                      {team ? (
-                        <TeamLogo
-                          team={team.abbrev}
-                          colorMode="dark"
-                          noLink
-                          className="h-[4vh] w-[4vh] shrink-0"
-                        />
-                      ) : (
-                        <span className="w-[4vh] shrink-0" />
-                      )}
-                      <div className="min-w-0">
-                        <div className="truncate text-[2.6vh] font-semibold">{label}</div>
-                        {description && description.toLowerCase() !== label.toLowerCase() && (
-                          <div className="line-clamp-2 text-[2.2vh] text-slate-400">
-                            {description}
-                          </div>
-                        )}
+                    <div key={key}>
+                      <div className="flex justify-between text-[2.2vh]">
+                        <span className="font-bold tabular-nums">
+                          {isPP ? s.awayValue : formatStatValue(key, away)}
+                        </span>
+                        <span className="text-slate-400">{TEAM_STATS[key]}</span>
+                        <span className="font-bold tabular-nums">
+                          {isPP ? s.homeValue : formatStatValue(key, home)}
+                        </span>
                       </div>
-                    </li>
+                      {!isPP && total > 0 && (
+                        <div className="mt-[0.3vh] flex h-[0.7vh] overflow-hidden rounded-full">
+                          <div style={{ width: `${awayPct}%`, backgroundColor: awayColor }} />
+                          <div style={{ width: `${100 - awayPct}%`, backgroundColor: homeColor }} />
+                        </div>
+                      )}
+                    </div>
                   );
                 })}
-              </ul>
-            </section>
-
-            <section className="flex min-h-0 flex-col rounded-xl bg-white/[0.04] p-[3vh]">
-              {isLive && isShootout ? (
-                <>
-                  {renderShootout()}
-                  {renderShootoutAttempts()}
-                </>
-              ) : showOnIce ? (
-                renderOnIce()
-              ) : (
-                renderScoring()
-              )}
-            </section>
-          </>
-        )}
-        <section className="flex min-h-0 flex-col rounded-xl bg-white/[0.04] p-[3vh]">
-          {linescore?.byPeriod &&
-            linescore.byPeriod.length > 0 &&
-            renderPeriodTable(linescore.byPeriod, linescore.totals, 'Goals')}
-          {renderShotsByPeriod()}
-          <h2 className="mb-[1vh] text-[2.6vh] font-bold uppercase tracking-widest text-slate-400">
-            Game Stats
-          </h2>
-          <div className="shrink-0 space-y-[0.8vh]">
-            {rawStats.length === 0 && (
-              <div className="text-[2.6vh] text-slate-500">No stats yet.</div>
-            )}
-            {rawStats.length > 0 &&
-              (['powerPlay', ...STAT_ROWS] as (keyof typeof TEAM_STATS)[]).map((key) => {
-                const s = stats[key];
-                if (!s) {
-                  return null;
-                }
-                const isPP = key === 'powerPlay';
-                const away = isPP ? 0 : Number(s.awayValue) || 0;
-                const home = isPP ? 0 : Number(s.homeValue) || 0;
-                const total = away + home;
-                const awayPct = total > 0 ? (away / total) * 100 : 50;
-
-                return (
-                  <div key={key}>
-                    <div className="flex justify-between text-[2.2vh]">
-                      <span className="font-bold tabular-nums">
-                        {isPP ? s.awayValue : formatStatValue(key, away)}
-                      </span>
-                      <span className="text-slate-400">{TEAM_STATS[key]}</span>
-                      <span className="font-bold tabular-nums">
-                        {isPP ? s.homeValue : formatStatValue(key, home)}
-                      </span>
-                    </div>
-                    {!isPP && total > 0 && (
-                      <div className="mt-[0.3vh] flex h-[0.7vh] overflow-hidden rounded-full">
-                        <div style={{ width: `${awayPct}%`, backgroundColor: awayColor }} />
-                        <div style={{ width: `${100 - awayPct}%`, backgroundColor: homeColor }} />
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-          </div>
-          {isLive && isShootout && renderCompactScoring()}
-        </section>
-      </main>
-
-      {goalAlert && (
-        <div
-          className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-[3vh] animate-pulse"
-          style={{
-            backgroundColor: teamColor(goalAlert.team, goalAlert.isHome),
-            color: formatTextColorByBackgroundColor(teamColor(goalAlert.team, goalAlert.isHome)),
-          }}
-          onClick={() => setGoalAlert(null)}
-        >
-          <TeamLogo
-            team={goalAlert.team.abbrev}
-            colorMode="dark"
-            noLink
-            className="h-[30vh] w-[30vh]"
-          />
-          <div className="text-[18vh] font-black uppercase leading-none tracking-wider">Goal!</div>
-          {latestGoal && latestGoal.teamAbbrev.default === goalAlert.team.abbrev && (
-            <div className="flex items-center gap-[2vw] text-[5vh] font-bold">
-              <Headshot
-                src={latestGoal.headshot}
-                alt={goalName(latestGoal)}
-                team={latestGoal.teamAbbrev.default}
-                size="8"
-                className="h-[12vh] w-[12vh]"
-              />
-              {goalName(latestGoal)}
             </div>
-          )}
-          <div className="text-[8vh] font-black tabular-nums">
-            {awayTeam.abbrev} {awayScore} – {homeScore} {homeTeam.abbrev}
+            {isLive && isShootout && renderCompactScoring()}
+          </section>
+        </main>
+
+        {goalAlert && (
+          <div
+            className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-[3vh] animate-pulse"
+            style={{
+              backgroundColor: teamColor(goalAlert.team, goalAlert.isHome),
+              color: formatTextColorByBackgroundColor(teamColor(goalAlert.team, goalAlert.isHome)),
+            }}
+            onClick={() => setGoalAlert(null)}
+          >
+            <TeamLogo
+              team={goalAlert.team.abbrev}
+              colorMode="dark"
+              noLink
+              className="h-[30vh] w-[30vh]"
+            />
+            <div className="text-[18vh] font-black uppercase leading-none tracking-wider">
+              Goal!
+            </div>
+            {latestGoal && latestGoal.teamAbbrev.default === goalAlert.team.abbrev && (
+              <div className="flex items-center gap-[2vw] text-[5vh] font-bold">
+                <Headshot
+                  src={latestGoal.headshot}
+                  alt={goalName(latestGoal)}
+                  team={latestGoal.teamAbbrev.default}
+                  size="8"
+                  className="h-[12vh] w-[12vh]"
+                />
+                {goalName(latestGoal)}
+              </div>
+            )}
+            <div className="text-[8vh] font-black tabular-nums">
+              {awayTeam.abbrev} {awayScore} – {homeScore} {homeTeam.abbrev}
+            </div>
           </div>
-        </div>
-      )}
-    </div>
+        )}
+      </div>
+    </dialog>
   );
 };
 

@@ -307,4 +307,108 @@ describe('GameCompanion', () => {
     expect(await screen.findByText('A. Goalie')).toBeInTheDocument();
     expect(screen.queryByText('Latest Plays')).not.toBeInTheDocument();
   });
+
+  describe('fullscreen and keyboard handling', () => {
+    let fullscreenElement: Element | null = null;
+    const requestFullscreen = jest.fn().mockResolvedValue(undefined);
+    const exitFullscreen = jest.fn().mockResolvedValue(undefined);
+
+    beforeEach(() => {
+      fullscreenElement = null;
+      requestFullscreen.mockClear();
+      exitFullscreen.mockClear();
+      Object.defineProperty(document, 'fullscreenElement', {
+        configurable: true,
+        get: () => fullscreenElement,
+      });
+      Object.defineProperty(document, 'exitFullscreen', {
+        configurable: true,
+        value: exitFullscreen,
+      });
+      Object.defineProperty(HTMLElement.prototype, 'requestFullscreen', {
+        configurable: true,
+        value: requestFullscreen,
+      });
+    });
+
+    const setFullscreen = (active: boolean) => {
+      fullscreenElement = active ? document.documentElement : null;
+      act(() => {
+        document.dispatchEvent(new Event('fullscreenchange'));
+      });
+    };
+
+    it('asks for the fullscreen mode view itself to go fullscreen when it opens', () => {
+      render(wrap(game(0)));
+      expect(requestFullscreen).toHaveBeenCalledTimes(1);
+    });
+
+    it('closes when the browser leaves fullscreen on its own', () => {
+      const onClose = jest.fn();
+      render(wrap(game(0), onClose));
+      setFullscreen(true);
+      setFullscreen(false);
+      expect(onClose).toHaveBeenCalled();
+    });
+
+    it('stays open when F switches back to a windowed view', () => {
+      const onClose = jest.fn();
+      render(wrap(game(0), onClose));
+      setFullscreen(true);
+      fireEvent.keyDown(window, { key: 'f' });
+      expect(exitFullscreen).toHaveBeenCalled();
+      setFullscreen(false);
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it('closes on Escape even while in browser fullscreen', () => {
+      const onClose = jest.fn();
+      render(wrap(game(0), onClose));
+      setFullscreen(true);
+      fireEvent.keyDown(window, { key: 'Escape' });
+      expect(exitFullscreen).toHaveBeenCalled();
+      expect(onClose).toHaveBeenCalled();
+    });
+
+    it('ignores F with modifier keys or while typing', () => {
+      render(
+        <>
+          <input aria-label="search" />
+          {wrap(game(0))}
+        </>
+      );
+      requestFullscreen.mockClear();
+      fireEvent.keyDown(window, { key: 'f', metaKey: true });
+      fireEvent.keyDown(window, { key: 'f', ctrlKey: true });
+      fireEvent.keyDown(screen.getByLabelText('search', { selector: 'input' }), { key: 'f' });
+      expect(requestFullscreen).not.toHaveBeenCalled();
+
+      fireEvent.keyDown(window, { key: 'f' });
+      expect(requestFullscreen).toHaveBeenCalled();
+    });
+  });
+
+  it('releases a wake lock that arrives after closing', async () => {
+    let resolve: (sentinel: { release: jest.Mock }) => void = () => undefined;
+    const sentinel = { release: jest.fn().mockResolvedValue(undefined) };
+    Object.defineProperty(navigator, 'wakeLock', {
+      configurable: true,
+      value: { request: () => new Promise((r) => (resolve = r)) },
+    });
+    const { unmount } = render(wrap(game(0)));
+    unmount();
+    await act(async () => {
+      resolve(sentinel);
+    });
+    expect(sentinel.release).toHaveBeenCalled();
+  });
+
+  it('shows goalie time on ice in the TOI column', async () => {
+    render(
+      wrap(game(1, { clock: { timeRemaining: '15:00', running: true, inIntermission: true } }))
+    );
+    expect(await screen.findByText('A. Goalie')).toBeInTheDocument();
+    expect(screen.getByText('20:00')).toBeInTheDocument();
+    expect(screen.getByText(/SV · \.900/)).toBeInTheDocument();
+  });
 });
