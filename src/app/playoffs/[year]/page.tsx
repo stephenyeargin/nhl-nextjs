@@ -44,6 +44,34 @@ async function getSeasonData(): Promise<number[]> {
   return Array.isArray(data) ? data.filter((s): s is number => typeof s === 'number') : [];
 }
 
+const STANDARD_BRACKET: Pick<PlayoffSeries, 'seriesLetter' | 'playoffRound' | 'seriesAbbrev'>[] = [
+  ...['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].map((l) => ({
+    seriesLetter: l,
+    playoffRound: 1,
+    seriesAbbrev: 'R1',
+  })),
+  ...['I', 'J', 'K', 'L'].map((l) => ({ seriesLetter: l, playoffRound: 2, seriesAbbrev: 'R2' })),
+  { seriesLetter: 'M', playoffRound: 3, seriesAbbrev: 'ECF' },
+  { seriesLetter: 'N', playoffRound: 3, seriesAbbrev: 'WCF' },
+  { seriesLetter: 'O', playoffRound: 4, seriesAbbrev: 'SCF' },
+];
+
+const fillMissingSeries = (series: PlayoffSeries[]): PlayoffSeries[] =>
+  STANDARD_BRACKET.map((slot) => series.find((s) => s.seriesLetter === slot.seriesLetter) ?? slot);
+
+async function imageExists(url?: string): Promise<boolean> {
+  if (!url) {
+    return false;
+  }
+  try {
+    const res = await fetch(url, { method: 'HEAD', next: { revalidate: 3600 } });
+
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 const getSeriesByLetter = (bracket: PlayoffBracket, letter: string) =>
   bracket.series.find((s) => s.seriesLetter === letter);
 
@@ -72,21 +100,21 @@ export default async function PlayoffsPage(props: PlayoffsPageProps) {
     return notFound();
   }
 
+  const hasQualifiers = bracket.series.some((s) => s.seriesAbbrev === 'SCQ');
+  if (!hasQualifiers) {
+    bracket.series = fillMissingSeries(bracket.series);
+  }
+  const showBracketLogo = await imageExists(bracket.bracketLogo);
+
   const groupedSeries = groupByRound(bracket.series);
-  let columnCount = 7;
-  if (bracket.series.find((s) => s.seriesAbbrev === 'SCQ')) {
-    columnCount = 9;
-  }
-  if (bracket.series.length < 11) {
-    columnCount = 1;
-  }
+  const columnCount = hasQualifiers ? 9 : 7;
 
   const shownSeriesTitles = new Set<string>();
 
   return (
     <main className="px-2 py-10 text-white" style={{ backgroundColor: '#121212' }}>
       <div className="max-w-4xl my-5 mx-auto p-5 rounded-xl">
-        {Array.isArray(bracket.series) && bracket.series.length > 0 && bracket.bracketLogo ? (
+        {showBracketLogo && bracket.bracketLogo ? (
           <Image
             src={bracket.bracketLogo}
             alt="NHL Playoffs"
@@ -108,7 +136,7 @@ export default async function PlayoffsPage(props: PlayoffsPageProps) {
         )}
       </div>
 
-      {bracket.bracketTitle && (
+      {bracket.bracketTitle?.default && (
         <div className="text-center py-7">
           <h2 className="text-3xl font-bold">{bracket.bracketTitle.default}</h2>
           <p>

@@ -70,15 +70,21 @@ const PlayoffSeriesTile: React.FC<PlayoffSeriesTileProps> = ({ series, year }) =
 
   const top = series.topSeedTeam;
   const bottom = series.bottomSeedTeam;
+  const href = `/playoffs/${year}/${series.seriesLetter?.toLowerCase()}`;
+  const Wrapper = ({ className, children }: { className: string; children: React.ReactNode }) =>
+    top || bottom ? (
+      <Link href={href} className={className}>
+        {children}
+      </Link>
+    ) : (
+      <div className={className}>{children}</div>
+    );
 
   // Stanley Cup Final
   if (series.seriesAbbrev === 'SCF') {
     return (
       <>
-        <Link
-          href={`/playoffs/${year}/${series.seriesLetter?.toLowerCase()}`}
-          className="text-xs p-2 border rounded-lg shadow-sm my-4 bg-white dark:bg-slate-800 text-black dark:text-white block"
-        >
+        <Wrapper className="text-xs p-2 border rounded-lg shadow-sm my-4 bg-white dark:bg-slate-800 text-black dark:text-white block">
           <div className="flex flex-wrap gap-5 justify-center">
             <div
               className={`text-center ${top && series.losingTeamId === top.id ? 'opacity-50' : ''}`}
@@ -141,17 +147,14 @@ const PlayoffSeriesTile: React.FC<PlayoffSeriesTileProps> = ({ series, year }) =
               )}
             </div>
           </div>
-        </Link>
+        </Wrapper>
       </>
     );
   }
 
   return (
     <>
-      <Link
-        href={`/playoffs/${year}/${series.seriesLetter?.toLowerCase()}`}
-        className="text-xs tracking-tight p-2 border rounded-lg shadow-sm my-4 flex items-center bg-white dark:bg-slate-800 text-black dark:text-white"
-      >
+      <Wrapper className="text-xs tracking-tight p-2 border rounded-lg shadow-sm my-4 flex items-center bg-white dark:bg-slate-800 text-black dark:text-white">
         <div className="flex-1">
           <div
             className={`flex items-center justify-center xl:justify-start ${top && series.losingTeamId === top?.id ? 'opacity-50' : ''}`}
@@ -202,7 +205,7 @@ const PlayoffSeriesTile: React.FC<PlayoffSeriesTileProps> = ({ series, year }) =
             )}
           </div>
         </div>
-      </Link>
+      </Wrapper>
     </>
   );
 };
