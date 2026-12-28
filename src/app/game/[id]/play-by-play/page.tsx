@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { getTeamDataByAbbreviation } from '@/app/utils/teamData';
+import { getGameTeamData } from '@/app/utils/teamColors';
 import { useGameContext } from '@/app/contexts/GameContext';
 import GameBodySkeleton from '@/app/components/GameBodySkeleton';
 import { notFound, useParams } from 'next/navigation';
@@ -12,6 +12,7 @@ import PlayTable from '@/app/components/PlayTable';
 import PlayEventDetails from '@/app/components/PlayEventDetails';
 import TeamLogoByTeamId from '@/app/components/TeamLogoByTeamId';
 import { sortPlaysByRecency } from '@/app/utils/sortPlays';
+import { isPlainKeyPress } from '@/app/utils/keyboard';
 
 type PlayRow = React.ComponentProps<typeof PlayTable>['plays'][number];
 type RosterSpots = React.ComponentProps<typeof PlayEventDetails>['rosterSpots'];
@@ -97,6 +98,25 @@ const PlayByPlay: React.FC = () => {
     };
   }, []);
 
+  const periodCount = (gameData?.game as PlayByPlayGame | undefined)?.periodDescriptor?.number ?? 3;
+
+  useEffect(() => {
+    const handlePeriodKey = (e: KeyboardEvent) => {
+      if (!isPlainKeyPress(e) || !/^[0-9]$/.test(e.key)) {
+        return;
+      }
+      const period = Number(e.key);
+      if (period > periodCount) {
+        return;
+      }
+      e.preventDefault();
+      setActivePeriod(period);
+    };
+    window.addEventListener('keydown', handlePeriodKey);
+
+    return () => window.removeEventListener('keydown', handlePeriodKey);
+  }, [periodCount]);
+
   if (errorState) {
     throw errorState;
   }
@@ -109,8 +129,12 @@ const PlayByPlay: React.FC = () => {
   }
 
   const { homeTeam, awayTeam, game } = gameData as GameDataForPlayByPlay;
-  homeTeam.data = getTeamDataByAbbreviation(game.homeTeam.abbrev, true) || {};
-  awayTeam.data = getTeamDataByAbbreviation(game.awayTeam.abbrev, false) || {};
+  const { awayTeamData, homeTeamData } = getGameTeamData(
+    game.awayTeam.abbrev,
+    game.homeTeam.abbrev
+  );
+  homeTeam.data = homeTeamData;
+  awayTeam.data = awayTeamData;
 
   const filteredPlays = (playByPlay.plays || []).filter((p: PlayRow) => {
     let includePlay = true;
@@ -133,10 +157,10 @@ const PlayByPlay: React.FC = () => {
 
   const lookupTeamDataByTeamId = (teamId: number) => {
     if (teamId === awayTeam.id) {
-      return getTeamDataByAbbreviation(awayTeam.abbrev, false);
+      return awayTeamData;
     }
     if (teamId === homeTeam.id) {
-      return getTeamDataByAbbreviation(homeTeam.abbrev, true);
+      return homeTeamData;
     }
 
     return {};

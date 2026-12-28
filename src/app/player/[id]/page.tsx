@@ -186,7 +186,14 @@ export default function PlayerPage() {
         }
 
         formatHeadTitle(
-          `${playerData.firstName?.default} ${playerData.lastName?.default} | #${playerData.sweaterNumber} | ${playerData.position}`
+          [
+            `${playerData.firstName?.default} ${playerData.lastName?.default}`,
+            (playerData.sweaterNumber || playerData.sweaterNumber === 0) &&
+              `#${playerData.sweaterNumber}`,
+            playerData.position,
+          ]
+            .filter(Boolean)
+            .join(' | ')
         );
       } catch {
         return notFound();
@@ -292,7 +299,9 @@ export default function PlayerPage() {
               />
             </span>
           )}
-          <span className="px-3 border-r">#{sweaterNumber}</span>
+          {(sweaterNumber || sweaterNumber === 0) && (
+            <span className="px-3 border-r">#{sweaterNumber}</span>
+          )}
           <span className="px-3">{position}</span>
         </div>
         <div>

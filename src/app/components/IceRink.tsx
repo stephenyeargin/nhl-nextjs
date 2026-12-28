@@ -170,6 +170,8 @@ const IceRink: React.FC<IceRinkProps> = ({
   };
 
   const iceSurface = game?.summary?.iceSurface;
+  const skaterColor = (isHome: boolean) =>
+    isHome ? homeTeam.data?.teamColor : awayTeam.data?.teamColor;
   const hasPlays = plays.length > 0;
   const homeDefendingSide = plays[0]?.homeTeamDefendingSide;
   const isHomeDefendingLeft = homeDefendingSide === 'left';
@@ -208,6 +210,7 @@ const IceRink: React.FC<IceRinkProps> = ({
             <Skater
               player={p}
               isHomeTeam={isHomeTeam}
+              color={skaterColor(isHomeTeam)}
               team={team}
               compactMobile={true}
               responsiveToContainer={true}
@@ -403,6 +406,7 @@ const IceRink: React.FC<IceRinkProps> = ({
                       key={p.playerId}
                       player={p}
                       isHomeTeam={false}
+                      color={skaterColor(false)}
                       team={awayTeam.abbrev}
                       compactMobile={true}
                     />
@@ -414,6 +418,7 @@ const IceRink: React.FC<IceRinkProps> = ({
                       key={p.playerId}
                       player={p}
                       isHomeTeam={false}
+                      color={skaterColor(false)}
                       team={awayTeam.abbrev}
                       compactMobile={true}
                     />
@@ -425,6 +430,7 @@ const IceRink: React.FC<IceRinkProps> = ({
                       key={p.playerId}
                       player={p}
                       isHomeTeam={false}
+                      color={skaterColor(false)}
                       team={awayTeam.abbrev}
                       compactMobile={true}
                     />
@@ -436,6 +442,7 @@ const IceRink: React.FC<IceRinkProps> = ({
                       key={p.playerId}
                       player={p}
                       isHomeTeam={true}
+                      color={skaterColor(true)}
                       team={homeTeam.abbrev}
                       compactMobile={true}
                     />
@@ -447,6 +454,7 @@ const IceRink: React.FC<IceRinkProps> = ({
                       key={p.playerId}
                       player={p}
                       isHomeTeam={true}
+                      color={skaterColor(true)}
                       team={homeTeam.abbrev}
                       compactMobile={true}
                     />
@@ -458,6 +466,7 @@ const IceRink: React.FC<IceRinkProps> = ({
                       key={p.playerId}
                       player={p}
                       isHomeTeam={true}
+                      color={skaterColor(true)}
                       team={homeTeam.abbrev}
                       compactMobile={true}
                     />
@@ -490,6 +499,7 @@ const IceRink: React.FC<IceRinkProps> = ({
                     <Skater
                       player={p}
                       isHomeTeam={isHomeDefendingLeft}
+                      color={skaterColor(isHomeDefendingLeft)}
                       team={isHomeDefendingLeft ? homeTeam.abbrev : awayTeam.abbrev}
                       compactMobile={true}
                     />
@@ -505,6 +515,7 @@ const IceRink: React.FC<IceRinkProps> = ({
                     <Skater
                       player={p}
                       isHomeTeam={!isHomeDefendingLeft}
+                      color={skaterColor(!isHomeDefendingLeft)}
                       team={isHomeDefendingLeft ? awayTeam.abbrev : homeTeam.abbrev}
                       compactMobile={true}
                     />
