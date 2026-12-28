@@ -1,6 +1,5 @@
 import React from 'react';
 import type { DraftYearParam } from '@/app/types/routeParams';
-import '@/app/assets/datatables.css';
 import DraftHeader from '@/app/components/DraftHeader';
 import type { DraftData, DraftRankingsData } from '@/app/types/draft';
 

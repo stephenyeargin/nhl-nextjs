@@ -1,9 +1,12 @@
+'use client';
+
 import React from 'react';
 import PlayerLink from '@/app/components/PlayerLink';
 import Headshot from '@/app/components/Headshot';
 import { formatStat, formatTextColorByBackgroundColor } from '@/app/utils/formatters';
-
-import '@/app/assets/datatables.css';
+import SortableHeader from '@/app/components/SortableHeader';
+import { parseTimeToSeconds, useRowPin, useTableSort } from '@/app/hooks/useTableSort';
+import type { SortColumns, SortValue } from '@/app/hooks/useTableSort';
 import styles from '@/app/components/StatsTable.module.scss';
 import { getTeamDataByAbbreviation } from '../utils/teamData';
 import type { LocalizedString } from '@/app/types/content';
@@ -18,14 +21,33 @@ interface PlayerStats {
 }
 interface StatsTableProps {
   stats: PlayerStats[];
+  tableId: string;
   team?: string;
 }
 
-const StatsTable: React.FC<StatsTableProps> = ({ stats, team }) => {
-  if (!stats || stats.length === 0) {
+const playerName = (player: PlayerStats) =>
+  player.name?.default || `${player.firstName?.default} ${player.lastName?.default}`;
+
+const toSortValue = (value: unknown, unit?: string): SortValue => {
+  if (unit === 'time' || (typeof value === 'string' && value.includes(':'))) {
+    return parseTimeToSeconds(value);
+  }
+  if (typeof value === 'number' || typeof value === 'string') {
+    return value;
+  }
+
+  return null;
+};
+
+const StatsTable: React.FC<StatsTableProps> = (props) => {
+  if (!props.stats || props.stats.length === 0) {
     return null;
   }
 
+  return <SortableStatsTable {...props} />;
+};
+
+const SortableStatsTable: React.FC<StatsTableProps> = ({ stats, tableId, team }) => {
   // Add team color if given
   let headerStyle: React.CSSProperties = {};
   if (team) {
@@ -90,30 +112,59 @@ const StatsTable: React.FC<StatsTableProps> = ({ stats, team }) => {
     { key: 'timeOnIce', label: 'TOI', title: 'Time On Ice', altKey: 'toi', unit: 'time' },
   ];
 
+  const visibleHeaders = statHeaders.filter(
+    ({ key, altKey }) => statsAvailable.includes(key) || (altKey && statsAvailable.includes(altKey))
+  );
+
+  const columns: SortColumns<PlayerStats> = {
+    number: { accessor: (p) => p.sweaterNumber, defaultDir: 'asc' },
+    name: {
+      accessor: (p) => p.lastName?.default || p.name?.default?.replace(/^\S+\s+/, ''),
+      defaultDir: 'asc',
+    },
+  };
+  visibleHeaders.forEach(({ key, altKey, unit }) => {
+    columns[key] = {
+      accessor: (p) => toSortValue(p[key] !== undefined ? p[key] : p[altKey as string], unit),
+      defaultDir: key === 'position' || key === 'goalsAgainstAvg' ? 'asc' : 'desc',
+    };
+  });
+
+  const { sortedRows, sort, getSortProps } = useTableSort({ id: tableId, columns, rows: stats });
+  const { getPinProps } = useRowPin();
+  const cellClass = (key: string, base: string) =>
+    sort?.key === key ? `${base} ${styles.sorted}` : base;
+
   const renderHeader = () => (
     <tr>
-      <th className="text-center" style={headerStyle}>
-        #
-      </th>
-      <th className="text-left" style={headerStyle}>
-        Name
-      </th>
-      {statHeaders.map(
-        ({ key, label, title, altKey }) =>
-          (statsAvailable.includes(key) || (altKey && statsAvailable.includes(altKey))) && (
-            <th key={key} className="text-center" style={headerStyle}>
-              <abbr className="underline decoration-dashed" title={title}>
-                {label}
-              </abbr>
-            </th>
-          )
-      )}
+      <SortableHeader
+        sortProps={getSortProps('number')}
+        label="#"
+        className="text-center"
+        style={headerStyle}
+      />
+      <SortableHeader
+        sortProps={getSortProps('name')}
+        label="Name"
+        className={`text-left ${styles.stickyCol}`}
+        style={headerStyle}
+      />
+      {visibleHeaders.map(({ key, label, title }) => (
+        <SortableHeader
+          key={key}
+          sortProps={getSortProps(key)}
+          label={label}
+          title={title}
+          className="text-center"
+          style={headerStyle}
+        />
+      ))}
     </tr>
   );
 
   const renderRow = (skater: PlayerStats) => (
-    <tr key={skater.playerId}>
-      <td className="text-center w-10" data-order={skater?.sweaterNumber}>
+    <tr key={skater.playerId} {...getPinProps(skater.playerId)}>
+      <td className={cellClass('number', 'text-center w-10')}>
         {skater.sweaterNumber ? (
           <PlayerLink playerId={skater.playerId} className="font-bold">
             {skater.sweaterNumber}
@@ -122,43 +173,35 @@ const StatsTable: React.FC<StatsTableProps> = ({ stats, team }) => {
           <Headshot
             playerId={skater.playerId}
             src={skater.headshot}
-            alt={skater.name?.default || `${skater.firstName?.default} ${skater.lastName?.default}`}
+            alt={playerName(skater)}
             size="2"
             className="mx-auto"
             team={team}
           />
         )}
       </td>
-      <td
-        className="text-left text-nowrap"
-        data-order={skater.lastName?.default || skater.name?.default}
-      >
+      <td className={cellClass('name', `text-left text-nowrap ${styles.stickyCol}`)}>
         <PlayerLink playerId={skater.playerId} className="font-bold">
-          {skater.name?.default
-            ? skater.name.default
-            : `${skater.firstName?.default} ${skater.lastName?.default}`}
+          {playerName(skater)}
         </PlayerLink>
       </td>
-      {statHeaders.map(
-        ({ key, altKey, precision, unit }) =>
-          (statsAvailable.includes(key) || (altKey && statsAvailable.includes(altKey))) && (
-            <td key={key} className="text-center">
-              {skater[key] !== undefined ? (
-                <>{formatStat(skater[key], precision, unit)}</>
-              ) : (
-                <>{formatStat(skater[altKey as string], precision, unit)}</>
-              )}
-            </td>
-          )
-      )}
+      {visibleHeaders.map(({ key, altKey, precision, unit }) => (
+        <td key={key} className={cellClass(key, 'text-center')}>
+          {formatStat(
+            skater[key] !== undefined ? skater[key] : skater[altKey as string],
+            precision,
+            unit
+          )}
+        </td>
+      ))}
     </tr>
   );
 
   return (
-    <div className="overflow-x-auto">
+    <div className={styles.scroller}>
       <table className={styles.statsTable}>
         <thead>{renderHeader()}</thead>
-        <tbody>{stats.map(renderRow)}</tbody>
+        <tbody>{sortedRows.map(renderRow)}</tbody>
       </table>
     </div>
   );

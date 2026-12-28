@@ -371,6 +371,7 @@ const GamePreview: React.FC<GamePreviewProps> = ({ game }) => {
               )
             </div>
             <StatsTable
+              tableId="away-fwd"
               stats={
                 skaterSeasonStats.skaters.filter(
                   (t: TeamStatPlayer) => t.teamId === awayTeam.id && t.position !== 'D'
@@ -388,6 +389,7 @@ const GamePreview: React.FC<GamePreviewProps> = ({ game }) => {
               )
             </div>
             <StatsTable
+              tableId="away-def"
               stats={
                 skaterSeasonStats.skaters.filter(
                   (t: TeamStatPlayer) => t.teamId === awayTeam.id && t.position === 'D'
@@ -404,6 +406,7 @@ const GamePreview: React.FC<GamePreviewProps> = ({ game }) => {
               )
             </div>
             <StatsTable
+              tableId="away-g"
               stats={
                 goalieSeasonStats.goalies.filter(
                   (t: TeamStatPlayer) => t.teamId === awayTeam.id
@@ -427,6 +430,7 @@ const GamePreview: React.FC<GamePreviewProps> = ({ game }) => {
               )
             </div>
             <StatsTable
+              tableId="home-fwd"
               stats={
                 skaterSeasonStats.skaters.filter(
                   (t: TeamStatPlayer) => t.teamId === homeTeam.id && t.position !== 'D'
@@ -444,6 +448,7 @@ const GamePreview: React.FC<GamePreviewProps> = ({ game }) => {
               )
             </div>
             <StatsTable
+              tableId="home-def"
               stats={
                 skaterSeasonStats.skaters.filter(
                   (t: TeamStatPlayer) => t.teamId === homeTeam.id && t.position === 'D'
@@ -460,6 +465,7 @@ const GamePreview: React.FC<GamePreviewProps> = ({ game }) => {
               )
             </div>
             <StatsTable
+              tableId="home-g"
               stats={
                 goalieSeasonStats.goalies.filter(
                   (t: TeamStatPlayer) => t.teamId === homeTeam.id

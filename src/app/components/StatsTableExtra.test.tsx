@@ -24,6 +24,7 @@ describe('StatsTable (altKey + header style)', () => {
   test('renders altKey stat headers and values', () => {
     render(
       <StatsTable
+        tableId="test"
         stats={[{ playerId: 7, name: { default: 'Alt Key' }, faceoffWinningPctg: 55.1234 }]}
         team="NYR"
       />

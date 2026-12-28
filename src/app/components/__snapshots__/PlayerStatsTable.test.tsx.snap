@@ -2,7 +2,7 @@
 
 exports[`PlayerStatsTable matches snapshot (basic NHL table) 1`] = `
 <div
-  class="overflow-x-auto"
+  class="scroller"
 >
   <table
     class="statsTable"
@@ -12,50 +12,155 @@ exports[`PlayerStatsTable matches snapshot (basic NHL table) 1`] = `
         class="text-xs border "
       >
         <th
+          aria-sort="none"
           class="p-2 text-center"
         >
-          Season
+          <button
+            class="cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
+            type="button"
+          >
+            Season
+            <svg
+              aria-hidden="true"
+              class="svg-inline--fa fa-sort opacity-30"
+              data-icon="sort"
+              data-prefix="fas"
+              focusable="false"
+              role="img"
+              viewBox="0 0 320 512"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M137.4 41.4c12.5-12.5 32.8-12.5 45.3 0l128 128c9.2 9.2 11.9 22.9 6.9 34.9s-16.6 19.8-29.6 19.8L32 224c-12.9 0-24.6-7.8-29.6-19.8s-2.2-25.7 6.9-34.9l128-128zm0 429.3l-128-128c-9.2-9.2-11.9-22.9-6.9-34.9s16.6-19.8 29.6-19.8l256 0c12.9 0 24.6 7.8 29.6 19.8s2.2 25.7-6.9 34.9l-128 128c-12.5 12.5-32.8 12.5-45.3 0z"
+                fill="currentColor"
+              />
+            </svg>
+          </button>
         </th>
         <th
-          class="p-2 text-left"
+          aria-sort="none"
+          class="p-2 text-left stickyCol"
         >
-          Team
+          <button
+            class="cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
+            type="button"
+          >
+            Team
+            <svg
+              aria-hidden="true"
+              class="svg-inline--fa fa-sort opacity-30"
+              data-icon="sort"
+              data-prefix="fas"
+              focusable="false"
+              role="img"
+              viewBox="0 0 320 512"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M137.4 41.4c12.5-12.5 32.8-12.5 45.3 0l128 128c9.2 9.2 11.9 22.9 6.9 34.9s-16.6 19.8-29.6 19.8L32 224c-12.9 0-24.6-7.8-29.6-19.8s-2.2-25.7 6.9-34.9l128-128zm0 429.3l-128-128c-9.2-9.2-11.9-22.9-6.9-34.9s16.6-19.8 29.6-19.8l256 0c12.9 0 24.6 7.8 29.6 19.8s2.2 25.7-6.9 34.9l-128 128c-12.5 12.5-32.8 12.5-45.3 0z"
+                fill="currentColor"
+              />
+            </svg>
+          </button>
         </th>
         <th
+          aria-sort="none"
           class="p-2 text-center "
         >
-          <abbr
-            class="underline decoration-dashed"
-            title="Games Played"
+          <button
+            class="cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
+            type="button"
           >
-            GP
-          </abbr>
+            <abbr
+              class="underline decoration-dashed"
+              title="Games Played"
+            >
+              GP
+            </abbr>
+            <svg
+              aria-hidden="true"
+              class="svg-inline--fa fa-sort opacity-30"
+              data-icon="sort"
+              data-prefix="fas"
+              focusable="false"
+              role="img"
+              viewBox="0 0 320 512"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M137.4 41.4c12.5-12.5 32.8-12.5 45.3 0l128 128c9.2 9.2 11.9 22.9 6.9 34.9s-16.6 19.8-29.6 19.8L32 224c-12.9 0-24.6-7.8-29.6-19.8s-2.2-25.7 6.9-34.9l128-128zm0 429.3l-128-128c-9.2-9.2-11.9-22.9-6.9-34.9s16.6-19.8 29.6-19.8l256 0c12.9 0 24.6 7.8 29.6 19.8s2.2 25.7-6.9 34.9l-128 128c-12.5 12.5-32.8 12.5-45.3 0z"
+                fill="currentColor"
+              />
+            </svg>
+          </button>
         </th>
         <th
+          aria-sort="none"
           class="p-2 text-center "
         >
-          <abbr
-            class="underline decoration-dashed"
-            title="Goals"
+          <button
+            class="cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
+            type="button"
           >
-            G
-          </abbr>
+            <abbr
+              class="underline decoration-dashed"
+              title="Goals"
+            >
+              G
+            </abbr>
+            <svg
+              aria-hidden="true"
+              class="svg-inline--fa fa-sort opacity-30"
+              data-icon="sort"
+              data-prefix="fas"
+              focusable="false"
+              role="img"
+              viewBox="0 0 320 512"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M137.4 41.4c12.5-12.5 32.8-12.5 45.3 0l128 128c9.2 9.2 11.9 22.9 6.9 34.9s-16.6 19.8-29.6 19.8L32 224c-12.9 0-24.6-7.8-29.6-19.8s-2.2-25.7 6.9-34.9l128-128zm0 429.3l-128-128c-9.2-9.2-11.9-22.9-6.9-34.9s16.6-19.8 29.6-19.8l256 0c12.9 0 24.6 7.8 29.6 19.8s2.2 25.7-6.9 34.9l-128 128c-12.5 12.5-32.8 12.5-45.3 0z"
+                fill="currentColor"
+              />
+            </svg>
+          </button>
         </th>
         <th
+          aria-sort="none"
           class="p-2 text-center "
         >
-          <abbr
-            class="underline decoration-dashed"
-            title="Plus/Minus"
+          <button
+            class="cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
+            type="button"
           >
-            +/-
-          </abbr>
+            <abbr
+              class="underline decoration-dashed"
+              title="Plus/Minus"
+            >
+              +/-
+            </abbr>
+            <svg
+              aria-hidden="true"
+              class="svg-inline--fa fa-sort opacity-30"
+              data-icon="sort"
+              data-prefix="fas"
+              focusable="false"
+              role="img"
+              viewBox="0 0 320 512"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M137.4 41.4c12.5-12.5 32.8-12.5 45.3 0l128 128c9.2 9.2 11.9 22.9 6.9 34.9s-16.6 19.8-29.6 19.8L32 224c-12.9 0-24.6-7.8-29.6-19.8s-2.2-25.7 6.9-34.9l128-128zm0 429.3l-128-128c-9.2-9.2-11.9-22.9-6.9-34.9s16.6-19.8 29.6-19.8l256 0c12.9 0 24.6 7.8 29.6 19.8s2.2 25.7-6.9 34.9l-128 128c-12.5 12.5-32.8 12.5-45.3 0z"
+                fill="currentColor"
+              />
+            </svg>
+          </button>
         </th>
       </tr>
     </thead>
     <tbody>
       <tr
-        class=""
+        data-pinned="false"
       >
         <td
           class="p-2 border text-center"
@@ -63,7 +168,7 @@ exports[`PlayerStatsTable matches snapshot (basic NHL table) 1`] = `
           2019-20
         </td>
         <td
-          class=""
+          class="stickyCol"
         >
           <div
             class="flex gap-1 items-center"
@@ -103,7 +208,7 @@ exports[`PlayerStatsTable matches snapshot (basic NHL table) 1`] = `
         </td>
       </tr>
       <tr
-        class="bg-slate-500/10"
+        data-pinned="false"
       >
         <td
           class="p-2 border text-center"
@@ -111,7 +216,7 @@ exports[`PlayerStatsTable matches snapshot (basic NHL table) 1`] = `
           2019-20
         </td>
         <td
-          class=""
+          class="stickyCol"
         >
           <div
             class="flex gap-1 items-center"

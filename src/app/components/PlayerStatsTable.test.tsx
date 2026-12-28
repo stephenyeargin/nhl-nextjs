@@ -26,6 +26,7 @@ describe('PlayerStatsTable', () => {
 
     render(
       <PlayerStatsTable
+        tableId="test"
         stats={stats}
         statHeaders={headers}
         showLeague={false}
@@ -63,6 +64,7 @@ describe('PlayerStatsTable', () => {
 
     const { container } = render(
       <PlayerStatsTable
+        tableId="test"
         stats={stats}
         statHeaders={headers}
         showLeague={false}

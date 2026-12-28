@@ -1,11 +1,14 @@
+'use client';
+
 import React from 'react';
 import Link from 'next/link';
 import TeamLogo from '@/app/components/TeamLogo';
 import { formatStat } from '@/app/utils/formatters';
 import { SEASON_GAMES } from '@/app/utils/constants';
 import type { LocalizedString } from '@/app/types/content';
-
-import '@/app/assets/datatables.css';
+import SortableHeader from '@/app/components/SortableHeader';
+import { useRowPin, useTableSort } from '@/app/hooks/useTableSort';
+import type { SortColumns, SortValue } from '@/app/hooks/useTableSort';
 import styles from '@/app/components/StandingsTable.module.scss';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -53,6 +56,7 @@ export interface StandingsEntry {
 export type StandingsView = 'wildcard' | 'division' | 'conference' | 'league';
 
 interface StandingsTableProps {
+  tableId: string;
   standings: StandingsEntry[];
   view?: StandingsView;
   seasonGames?: number;
@@ -197,7 +201,38 @@ const sortByPointsDesc = (a: StandingsEntry, b: StandingsEntry) => {
   return b.points - a.points;
 };
 
+const recordPoints = (wins: number, otLosses: number) => wins * 2 + otLosses;
+
+const streakValue = (team: StandingsEntry) => {
+  if (!team.streakCode || team.streakCount === undefined) {
+    return null;
+  }
+
+  return team.streakCode === 'W' ? team.streakCount : -team.streakCount;
+};
+
+const baseColumns: SortColumns<StandingsEntry> = {
+  team: { accessor: (t) => t.teamName.default, defaultDir: 'asc' },
+  gamesPlayed: { accessor: (t) => t.gamesPlayed },
+  wins: { accessor: (t) => t.wins },
+  losses: { accessor: (t) => t.losses },
+  otLosses: { accessor: (t) => t.otLosses },
+  points: { accessor: (t) => t.points },
+  pointPctg: { accessor: (t) => t.pointPctg },
+  regulationWins: { accessor: (t) => t.regulationWins },
+  regulationPlusOtWins: { accessor: (t) => t.regulationPlusOtWins },
+  goalFor: { accessor: (t) => t.goalFor },
+  goalAgainst: { accessor: (t) => t.goalAgainst, defaultDir: 'asc' },
+  goalDifferential: { accessor: (t) => t.goalDifferential },
+  homeRecord: { accessor: (t) => recordPoints(t.homeWins, t.homeOtLosses) },
+  roadRecord: { accessor: (t) => recordPoints(t.roadWins, t.roadOtLosses) },
+  shootoutRecord: { accessor: (t) => t.shootoutWins },
+  l10Record: { accessor: (t) => recordPoints(t.l10Wins, t.l10OtLosses) },
+  streak: { accessor: streakValue },
+};
+
 const StandingsTable: React.FC<StandingsTableProps> = ({
+  tableId,
   standings,
   view = 'wildcard',
   seasonGames = SEASON_GAMES,
@@ -271,14 +306,6 @@ const StandingsTable: React.FC<StandingsTableProps> = ({
 
     return null;
   }, [tableRows, view]);
-
-  const renderRankingCell = (idx: number) => {
-    if (view === 'wildcard') {
-      return wildcardRankings[idx] ?? String(idx + 1);
-    }
-
-    return String(idx + 1);
-  };
 
   const showRaceColumns =
     view === 'wildcard' && tableRows.length > 7 && tableRows.some((team) => team.gamesPlayed > 60);
@@ -368,25 +395,50 @@ const StandingsTable: React.FC<StandingsTableProps> = ({
     return formatStat(value);
   };
 
+  const getRaceNumbers = (team: StandingsEntry) => {
+    const isClinched = ['x', 'y', 'z', 'p'].includes(team.clinchIndicator || '');
+    const isEliminated = team.clinchIndicator === 'e';
+
+    return {
+      isClinched,
+      isEliminated,
+      magicNumber: isClinched ? 0 : getMagicNumber(team),
+      tragicNumber: isEliminated ? 0 : getTragicNumber(team),
+    };
+  };
+
+  const columns: SortColumns<StandingsEntry> = showRaceColumns
+    ? {
+        ...baseColumns,
+        magic: { accessor: (t): SortValue => getRaceNumbers(t).magicNumber, defaultDir: 'asc' },
+        tragic: { accessor: (t): SortValue => getRaceNumbers(t).tragicNumber, defaultDir: 'asc' },
+      }
+    : baseColumns;
+
+  const { applySort, sort, getSortProps } = useTableSort({ id: tableId, columns, rows: tableRows });
+  const { getPinProps } = useRowPin();
+  const cellClass = (key: string, base: string) =>
+    sort?.key === key ? `${base} ${styles.sorted}` : base;
+
+  const groups: [string | null, StandingsEntry[]][] = groupedRows
+    ? Object.entries(groupedRows)
+    : [[null, tableRows]];
+
   const renderRaceNumberCells = (team: StandingsEntry) => {
     if (!showRaceColumns) {
       return null;
     }
 
-    const isClinched = ['x', 'y', 'z', 'p'].includes(team.clinchIndicator || '');
-    const isEliminated = team.clinchIndicator === 'e';
-
-    const magicNumber = isClinched ? 0 : getMagicNumber(team);
-    const tragicNumber = isEliminated ? 0 : getTragicNumber(team);
+    const { isClinched, isEliminated, magicNumber, tragicNumber } = getRaceNumbers(team);
 
     return (
       <>
-        <td className={`text-center ${isEliminated ? 'opacity-50' : ''}`}>
+        <td className={cellClass('magic', `text-center ${isEliminated ? 'opacity-50' : ''}`)}>
           <span className="bg-blue-500 text-white border border-blue-950 rounded p-1 px-3 font-bold">
             {renderRaceValue(magicNumber, 'magic', isClinched)}
           </span>
         </td>
-        <td className={`text-center ${isClinched ? 'opacity-50' : ''}`}>
+        <td className={cellClass('tragic', `text-center ${isClinched ? 'opacity-50' : ''}`)}>
           <span className="bg-red-500 text-white border border-red-950 rounded p-1 px-3 font-bold">
             {renderRaceValue(tragicNumber, 'tragic', isEliminated)}
           </span>
@@ -395,134 +447,107 @@ const StandingsTable: React.FC<StandingsTableProps> = ({
     );
   };
 
-  const renderBodyRows = () => {
-    if (!groupedRows) {
-      return tableRows.map((team, i) => (
-        <tr
-          key={team.teamAbbrev.default}
-          className={[2, 5, 7].includes(i) && view === 'wildcard' ? 'border-double border-b-4' : ''}
-        >
-          <td className="text-center border ranking">{renderRankingCell(i)}</td>
-          <td className="border p-1 text-center text-sm font-semibold">
-            <Link
-              href={`/team/${team.teamAbbrev.default}`}
-              className={team.clinchIndicator === 'e' ? 'opacity-40' : ''}
-            >
-              <div className="flex items-center gap-2">
-                <TeamLogo src={team.teamLogo} className="h-6 w-6 hidden sm:block" alt="Logo" />
-                <div className="block md:hidden">
-                  {team.teamAbbrev.default}{' '}
-                  {team.clinchIndicator && <span>({team.clinchIndicator})</span>}
-                </div>
-                <div className="hidden md:block">
-                  {team.teamName.default}{' '}
-                  {team.clinchIndicator && <span>({team.clinchIndicator})</span>}
-                </div>
-              </div>
-            </Link>
-          </td>
-          {renderRaceNumberCells(team)}
-          <td className="text-center">{formatStat(team.gamesPlayed)}</td>
-          <td className="text-center">{formatStat(team.wins)}</td>
-          <td className="text-center">{formatStat(team.losses)}</td>
-          <td className="text-center">{formatStat(team.otLosses)}</td>
-          <td className="text-center">{formatStat(team.points)}</td>
-          <td className="text-center">{formatStat(team.pointPctg, 3)}</td>
-          <td className="text-center">{formatStat(team.regulationWins)}</td>
-          <td className="text-center">{formatStat(team.regulationPlusOtWins)}</td>
-          <td className="text-center">{formatStat(team.goalFor)}</td>
-          <td className="text-center">{formatStat(team.goalAgainst)}</td>
-          <td className="text-center">{formatStat(team.goalDifferential, 0, 'plusMinus')}</td>
-          <td className="text-center">
-            {formatStat(team.homeWins)}-{formatStat(team.homeLosses)}-
-            {formatStat(team.homeOtLosses)}
-          </td>
-          <td className="text-center">
-            {formatStat(team.roadWins)}-{formatStat(team.roadLosses)}-
-            {formatStat(team.roadOtLosses)}
-          </td>
-          <td className="text-center">
-            {formatStat(team.shootoutWins)}-{formatStat(team.shootoutLosses)}
-          </td>
-          <td className="text-center">
-            {formatStat(team.l10Wins)}-{formatStat(team.l10Losses)}-{formatStat(team.l10OtLosses)}
-          </td>
-          <td className="text-center">
-            {formatStat(team.streakCode)}
-            {formatStat(team.streakCount)}
-          </td>
-        </tr>
-      ));
-    }
-
-    return Object.entries(groupedRows).map(([groupKey, rows]) => (
-      <React.Fragment key={groupKey}>
-        {view === 'division' && (
-          <tr className={styles.groupHeader}>
-            <th colSpan={totalColumns} className="bg-slate-200 dark:bg-slate-800">
-              {divisionNames[groupKey] || conferenceNames[groupKey] || groupKey}
-            </th>
-          </tr>
+  const renderTeamRow = (team: StandingsEntry, rank: string, className: string) => (
+    <tr
+      key={team.teamAbbrev.default}
+      className={className}
+      {...getPinProps(team.teamAbbrev.default ?? '')}
+    >
+      <td className="text-center border ranking">{rank}</td>
+      <td
+        className={cellClass(
+          'team',
+          `border p-1 text-center text-sm font-semibold ${styles.stickyCol}`
         )}
-        {rows.map((team, i) => (
-          <tr key={team.teamAbbrev.default}>
-            <td className="text-center border ranking">{renderRankingCell(i)}</td>
-            <td className="border p-1 text-center text-sm font-semibold">
-              <Link
-                href={`/team/${team.teamAbbrev.default}`}
-                className={team.clinchIndicator === 'e' ? 'opacity-40' : ''}
-              >
-                <div className="flex items-center gap-2">
-                  <TeamLogo src={team.teamLogo} className="h-6 w-6 hidden sm:block" alt="Logo" />
-                  <div className="block md:hidden">
-                    {team.teamAbbrev.default}{' '}
-                    {team.clinchIndicator && <span>({team.clinchIndicator})</span>}
-                  </div>
-                  <div className="hidden md:block">
-                    {team.teamName.default}{' '}
-                    {team.clinchIndicator && <span>({team.clinchIndicator})</span>}
-                  </div>
-                </div>
-              </Link>
-            </td>
-            {renderRaceNumberCells(team)}
-            <td className="text-center">{formatStat(team.gamesPlayed)}</td>
-            <td className="text-center">{formatStat(team.wins)}</td>
-            <td className="text-center">{formatStat(team.losses)}</td>
-            <td className="text-center">{formatStat(team.otLosses)}</td>
-            <td className="text-center">{formatStat(team.points)}</td>
-            <td className="text-center">{formatStat(team.pointPctg, 3)}</td>
-            <td className="text-center">{formatStat(team.regulationWins)}</td>
-            <td className="text-center">{formatStat(team.regulationPlusOtWins)}</td>
-            <td className="text-center">{formatStat(team.goalFor)}</td>
-            <td className="text-center">{formatStat(team.goalAgainst)}</td>
-            <td className="text-center">{formatStat(team.goalDifferential, 0, 'plusMinus')}</td>
-            <td className="text-center">
-              {formatStat(team.homeWins)}-{formatStat(team.homeLosses)}-
-              {formatStat(team.homeOtLosses)}
-            </td>
-            <td className="text-center">
-              {formatStat(team.roadWins)}-{formatStat(team.roadLosses)}-
-              {formatStat(team.roadOtLosses)}
-            </td>
-            <td className="text-center">
-              {formatStat(team.shootoutWins)}-{formatStat(team.shootoutLosses)}
-            </td>
-            <td className="text-center">
-              {formatStat(team.l10Wins)}-{formatStat(team.l10Losses)}-{formatStat(team.l10OtLosses)}
-            </td>
-            <td className="text-center">
-              {formatStat(team.streakCode)}
-              {formatStat(team.streakCount)}
-            </td>
-          </tr>
-        ))}
-      </React.Fragment>
-    ));
-  };
+      >
+        <Link
+          href={`/team/${team.teamAbbrev.default}`}
+          className={team.clinchIndicator === 'e' ? 'opacity-40' : ''}
+        >
+          <div className="flex items-center gap-2">
+            <TeamLogo src={team.teamLogo} className="h-6 w-6 hidden sm:block" alt="Logo" />
+            <div className="block md:hidden">
+              {team.teamAbbrev.default}{' '}
+              {team.clinchIndicator && <span>({team.clinchIndicator})</span>}
+            </div>
+            <div className="hidden md:block">
+              {team.teamName.default}{' '}
+              {team.clinchIndicator && <span>({team.clinchIndicator})</span>}
+            </div>
+          </div>
+        </Link>
+      </td>
+      {renderRaceNumberCells(team)}
+      <td className={cellClass('gamesPlayed', 'text-center')}>{formatStat(team.gamesPlayed)}</td>
+      <td className={cellClass('wins', 'text-center')}>{formatStat(team.wins)}</td>
+      <td className={cellClass('losses', 'text-center')}>{formatStat(team.losses)}</td>
+      <td className={cellClass('otLosses', 'text-center')}>{formatStat(team.otLosses)}</td>
+      <td className={cellClass('points', 'text-center')}>{formatStat(team.points)}</td>
+      <td className={cellClass('pointPctg', 'text-center')}>{formatStat(team.pointPctg, 3)}</td>
+      <td className={cellClass('regulationWins', 'text-center')}>
+        {formatStat(team.regulationWins)}
+      </td>
+      <td className={cellClass('regulationPlusOtWins', 'text-center')}>
+        {formatStat(team.regulationPlusOtWins)}
+      </td>
+      <td className={cellClass('goalFor', 'text-center')}>{formatStat(team.goalFor)}</td>
+      <td className={cellClass('goalAgainst', 'text-center')}>{formatStat(team.goalAgainst)}</td>
+      <td className={cellClass('goalDifferential', 'text-center')}>
+        {formatStat(team.goalDifferential, 0, 'plusMinus')}
+      </td>
+      <td className={cellClass('homeRecord', 'text-center')}>
+        {formatStat(team.homeWins)}-{formatStat(team.homeLosses)}-{formatStat(team.homeOtLosses)}
+      </td>
+      <td className={cellClass('roadRecord', 'text-center')}>
+        {formatStat(team.roadWins)}-{formatStat(team.roadLosses)}-{formatStat(team.roadOtLosses)}
+      </td>
+      <td className={cellClass('shootoutRecord', 'text-center')}>
+        {formatStat(team.shootoutWins)}-{formatStat(team.shootoutLosses)}
+      </td>
+      <td className={cellClass('l10Record', 'text-center')}>
+        {formatStat(team.l10Wins)}-{formatStat(team.l10Losses)}-{formatStat(team.l10OtLosses)}
+      </td>
+      <td className={cellClass('streak', 'text-center')}>
+        {formatStat(team.streakCode)}
+        {formatStat(team.streakCount)}
+      </td>
+    </tr>
+  );
+
+  const renderBodyRows = () =>
+    groups.map(([groupKey, rows]) => {
+      const rankByTeam = new Map(
+        rows.map((team, i) => [
+          team.teamAbbrev.default,
+          view === 'wildcard' ? (wildcardRankings[i] ?? String(i + 1)) : String(i + 1),
+        ])
+      );
+      const showDividers = view === 'wildcard' && !sort;
+
+      return (
+        <React.Fragment key={groupKey ?? 'all'}>
+          {view === 'division' && groupKey && (
+            <tr className={styles.groupHeader}>
+              <th colSpan={totalColumns} className="bg-slate-200 dark:bg-slate-800">
+                {divisionNames[groupKey] || conferenceNames[groupKey] || groupKey}
+              </th>
+            </tr>
+          )}
+          {applySort(rows).map((team, i) =>
+            renderTeamRow(
+              team,
+              rankByTeam.get(team.teamAbbrev.default) ?? '',
+              showDividers && [2, 5, 7].includes(i) ? 'border-double border-b-4' : ''
+            )
+          )}
+        </React.Fragment>
+      );
+    });
+
+  const headerBg = 'bg-slate-200 dark:bg-slate-800';
 
   return (
-    <div className="overflow-x-auto scrollbar-hidden">
+    <div className={`${styles.scroller} scrollbar-hidden`}>
       <table className={styles.standingsTable}>
         <thead>
           {showRaceColumns && (
@@ -537,29 +562,37 @@ const StandingsTable: React.FC<StandingsTableProps> = ({
               <th colSpan={columnHeadings.length} />
             </tr>
           )}
-          <tr className="text-sm text-nowrap bg-slate-200 dark:bg-slate-800">
-            <th className="w-10 text-center"></th>
-            <th className="text-center">Team</th>
+          <tr className="text-sm text-nowrap">
+            <th className={`w-10 text-center ${headerBg}`}></th>
+            <SortableHeader
+              sortProps={getSortProps('team')}
+              label="Team"
+              className={`text-center ${headerBg} ${styles.stickyCol}`}
+            />
             {showRaceColumns && (
               <>
-                <th className="w-15 text-center bg-blue-100 dark:bg-blue-900">
-                  <abbr className="underline decoration-dashed" title="Magic Number">
-                    <FontAwesomeIcon icon={faMagicWandSparkles} />
-                  </abbr>
-                </th>
-                <th className="w-15 text-center bg-red-100 dark:bg-red-900">
-                  <abbr className="underline decoration-dashed" title="Tragic Number">
-                    <FontAwesomeIcon icon={faSadTear} />
-                  </abbr>
-                </th>
+                <SortableHeader
+                  sortProps={getSortProps('magic')}
+                  label={<FontAwesomeIcon icon={faMagicWandSparkles} />}
+                  title="Magic Number"
+                  className="w-15 text-center bg-blue-100 dark:bg-blue-900"
+                />
+                <SortableHeader
+                  sortProps={getSortProps('tragic')}
+                  label={<FontAwesomeIcon icon={faSadTear} />}
+                  title="Tragic Number"
+                  className="w-15 text-center bg-red-100 dark:bg-red-900"
+                />
               </>
             )}
             {columnHeadings.map(({ key, label, title, className }) => (
-              <th key={key} className={`${className} text-center`}>
-                <abbr className="underline decoration-dashed" title={title}>
-                  {label}
-                </abbr>
-              </th>
+              <SortableHeader
+                key={key}
+                sortProps={getSortProps(key)}
+                label={label}
+                title={title}
+                className={`${className} text-center ${headerBg}`}
+              />
             ))}
           </tr>
         </thead>
@@ -568,7 +601,5 @@ const StandingsTable: React.FC<StandingsTableProps> = ({
     </div>
   );
 };
-
-// PropTypes removed in favor of TypeScript
 
 export default StandingsTable;
