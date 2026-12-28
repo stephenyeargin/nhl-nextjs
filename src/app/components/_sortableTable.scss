@@ -1,0 +1,58 @@
+@mixin scroller {
+  overflow: auto;
+  max-height: 80vh;
+}
+
+@mixin interactive {
+  thead tr:last-child th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+
+  tbody tr {
+    --row-bg: transparent;
+
+    &:nth-child(even) {
+      --row-bg: rgb(100 116 139 / 0.1);
+    }
+
+    &:hover {
+      --row-bg: rgb(100 116 139 / 0.22);
+    }
+  }
+
+  tbody td {
+    --cell-bg: transparent;
+    background-image:
+      linear-gradient(var(--cell-bg), var(--cell-bg)), linear-gradient(var(--row-bg), var(--row-bg));
+  }
+
+  tbody tr[data-pinned] {
+    cursor: pointer;
+  }
+
+  tbody tr[data-pinned='true'] {
+    --row-bg: rgb(250 204 21 / 0.35);
+    outline: 2px solid rgb(202 138 4);
+    outline-offset: -2px;
+  }
+
+  td.sorted {
+    --cell-bg: rgb(59 130 246 / 0.14);
+  }
+
+  .stickyCol {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+  }
+
+  tbody td.stickyCol {
+    background-color: var(--background);
+  }
+
+  thead tr:last-child th.stickyCol {
+    z-index: 3;
+  }
+}

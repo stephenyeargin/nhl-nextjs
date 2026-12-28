@@ -294,28 +294,32 @@ export default async function TeamPage(props: TeamPageProps) {
             {teamStats.gameType === 2 ? 'Regular Season' : 'Playoffs'}
           </h2>
 
-          <div className="mb-5">
-            <div className="font-bold my-2">Forwards</div>
-            <StatsTable
-              stats={teamStats.skaters?.filter((t) => {
-                const row = t as { positionCode?: string };
+          <React.Suspense>
+            <div className="mb-5">
+              <div className="font-bold my-2">Forwards</div>
+              <StatsTable
+                tableId="fwd"
+                stats={teamStats.skaters?.filter((t) => {
+                  const row = t as { positionCode?: string };
 
-                return row.positionCode !== 'D';
-              })}
-              team={team.abbreviation}
-            />
-            <div className="font-bold my-2">Defensemen</div>
-            <StatsTable
-              stats={teamStats.skaters?.filter((t) => {
-                const row = t as { positionCode?: string };
+                  return row.positionCode !== 'D';
+                })}
+                team={team.abbreviation}
+              />
+              <div className="font-bold my-2">Defensemen</div>
+              <StatsTable
+                tableId="def"
+                stats={teamStats.skaters?.filter((t) => {
+                  const row = t as { positionCode?: string };
 
-                return row.positionCode === 'D';
-              })}
-              team={team.abbreviation}
-            />
-            <div className="font-bold my-2">Goalies</div>
-            <StatsTable stats={teamStats.goalies} team={team.abbreviation} />
-          </div>
+                  return row.positionCode === 'D';
+                })}
+                team={team.abbreviation}
+              />
+              <div className="font-bold my-2">Goalies</div>
+              <StatsTable tableId="g" stats={teamStats.goalies} team={team.abbreviation} />
+            </div>
+          </React.Suspense>
         </>
       )}
 

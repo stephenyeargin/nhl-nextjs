@@ -522,6 +522,7 @@ export default function PlayerPage() {
               }
             >
               <PlayerStatsTable
+                tableId="nhl"
                 stats={nhlStats}
                 statHeaders={statHeaders}
                 showLeague={false}
@@ -533,6 +534,7 @@ export default function PlayerPage() {
           {otherLeagueStats.length > 0 && (
             <div className={nhlStats.length === 0 || activeLeague === 'other' ? 'block' : 'hidden'}>
               <PlayerStatsTable
+                tableId="other"
                 stats={otherLeagueStats}
                 statHeaders={statHeaders}
                 showLeague={true}

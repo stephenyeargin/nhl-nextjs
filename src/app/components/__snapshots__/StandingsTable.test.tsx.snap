@@ -3,188 +3,546 @@
 exports[`StandingsTable sorts and swaps first six rows when swap condition met and renders wildcard rankings + clinch indicator opacity 1`] = `
 <DocumentFragment>
   <div
-    class="overflow-x-auto scrollbar-hidden"
+    class="scroller scrollbar-hidden"
   >
     <table
       class="standingsTable"
     >
       <thead>
         <tr
-          class="text-sm text-nowrap bg-slate-200 dark:bg-slate-800"
+          class="text-sm text-nowrap"
         >
           <th
-            class="w-10 text-center"
+            class="w-10 text-center bg-slate-200 dark:bg-slate-800"
           />
           <th
-            class="text-center"
+            aria-sort="none"
+            class="text-center bg-slate-200 dark:bg-slate-800 stickyCol"
           >
-            Team
+            <button
+              class="cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
+              type="button"
+            >
+              Team
+              <svg
+                aria-hidden="true"
+                class="svg-inline--fa fa-sort opacity-30"
+                data-icon="sort"
+                data-prefix="fas"
+                focusable="false"
+                role="img"
+                viewBox="0 0 320 512"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M137.4 41.4c12.5-12.5 32.8-12.5 45.3 0l128 128c9.2 9.2 11.9 22.9 6.9 34.9s-16.6 19.8-29.6 19.8L32 224c-12.9 0-24.6-7.8-29.6-19.8s-2.2-25.7 6.9-34.9l128-128zm0 429.3l-128-128c-9.2-9.2-11.9-22.9-6.9-34.9s16.6-19.8 29.6-19.8l256 0c12.9 0 24.6 7.8 29.6 19.8s2.2 25.7-6.9 34.9l-128 128c-12.5 12.5-32.8 12.5-45.3 0z"
+                  fill="currentColor"
+                />
+              </svg>
+            </button>
           </th>
           <th
-            class="w-15 text-center"
+            aria-sort="none"
+            class="w-15 text-center bg-slate-200 dark:bg-slate-800"
           >
-            <abbr
-              class="underline decoration-dashed"
-              title="Games Played"
+            <button
+              class="cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
+              type="button"
             >
-              GP
-            </abbr>
+              <abbr
+                class="underline decoration-dashed"
+                title="Games Played"
+              >
+                GP
+              </abbr>
+              <svg
+                aria-hidden="true"
+                class="svg-inline--fa fa-sort opacity-30"
+                data-icon="sort"
+                data-prefix="fas"
+                focusable="false"
+                role="img"
+                viewBox="0 0 320 512"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M137.4 41.4c12.5-12.5 32.8-12.5 45.3 0l128 128c9.2 9.2 11.9 22.9 6.9 34.9s-16.6 19.8-29.6 19.8L32 224c-12.9 0-24.6-7.8-29.6-19.8s-2.2-25.7 6.9-34.9l128-128zm0 429.3l-128-128c-9.2-9.2-11.9-22.9-6.9-34.9s16.6-19.8 29.6-19.8l256 0c12.9 0 24.6 7.8 29.6 19.8s2.2 25.7-6.9 34.9l-128 128c-12.5 12.5-32.8 12.5-45.3 0z"
+                  fill="currentColor"
+                />
+              </svg>
+            </button>
           </th>
           <th
-            class="w-15 text-center"
+            aria-sort="none"
+            class="w-15 text-center bg-slate-200 dark:bg-slate-800"
           >
-            <abbr
-              class="underline decoration-dashed"
-              title="Wins"
+            <button
+              class="cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
+              type="button"
             >
-              W
-            </abbr>
+              <abbr
+                class="underline decoration-dashed"
+                title="Wins"
+              >
+                W
+              </abbr>
+              <svg
+                aria-hidden="true"
+                class="svg-inline--fa fa-sort opacity-30"
+                data-icon="sort"
+                data-prefix="fas"
+                focusable="false"
+                role="img"
+                viewBox="0 0 320 512"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M137.4 41.4c12.5-12.5 32.8-12.5 45.3 0l128 128c9.2 9.2 11.9 22.9 6.9 34.9s-16.6 19.8-29.6 19.8L32 224c-12.9 0-24.6-7.8-29.6-19.8s-2.2-25.7 6.9-34.9l128-128zm0 429.3l-128-128c-9.2-9.2-11.9-22.9-6.9-34.9s16.6-19.8 29.6-19.8l256 0c12.9 0 24.6 7.8 29.6 19.8s2.2 25.7-6.9 34.9l-128 128c-12.5 12.5-32.8 12.5-45.3 0z"
+                  fill="currentColor"
+                />
+              </svg>
+            </button>
           </th>
           <th
-            class="w-15 text-center"
+            aria-sort="none"
+            class="w-15 text-center bg-slate-200 dark:bg-slate-800"
           >
-            <abbr
-              class="underline decoration-dashed"
-              title="Losses"
+            <button
+              class="cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
+              type="button"
             >
-              L
-            </abbr>
+              <abbr
+                class="underline decoration-dashed"
+                title="Losses"
+              >
+                L
+              </abbr>
+              <svg
+                aria-hidden="true"
+                class="svg-inline--fa fa-sort opacity-30"
+                data-icon="sort"
+                data-prefix="fas"
+                focusable="false"
+                role="img"
+                viewBox="0 0 320 512"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M137.4 41.4c12.5-12.5 32.8-12.5 45.3 0l128 128c9.2 9.2 11.9 22.9 6.9 34.9s-16.6 19.8-29.6 19.8L32 224c-12.9 0-24.6-7.8-29.6-19.8s-2.2-25.7 6.9-34.9l128-128zm0 429.3l-128-128c-9.2-9.2-11.9-22.9-6.9-34.9s16.6-19.8 29.6-19.8l256 0c12.9 0 24.6 7.8 29.6 19.8s2.2 25.7-6.9 34.9l-128 128c-12.5 12.5-32.8 12.5-45.3 0z"
+                  fill="currentColor"
+                />
+              </svg>
+            </button>
           </th>
           <th
-            class="w-15 text-center"
+            aria-sort="none"
+            class="w-15 text-center bg-slate-200 dark:bg-slate-800"
           >
-            <abbr
-              class="underline decoration-dashed"
-              title="Overtime Losses"
+            <button
+              class="cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
+              type="button"
             >
-              OT
-            </abbr>
+              <abbr
+                class="underline decoration-dashed"
+                title="Overtime Losses"
+              >
+                OT
+              </abbr>
+              <svg
+                aria-hidden="true"
+                class="svg-inline--fa fa-sort opacity-30"
+                data-icon="sort"
+                data-prefix="fas"
+                focusable="false"
+                role="img"
+                viewBox="0 0 320 512"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M137.4 41.4c12.5-12.5 32.8-12.5 45.3 0l128 128c9.2 9.2 11.9 22.9 6.9 34.9s-16.6 19.8-29.6 19.8L32 224c-12.9 0-24.6-7.8-29.6-19.8s-2.2-25.7 6.9-34.9l128-128zm0 429.3l-128-128c-9.2-9.2-11.9-22.9-6.9-34.9s16.6-19.8 29.6-19.8l256 0c12.9 0 24.6 7.8 29.6 19.8s2.2 25.7-6.9 34.9l-128 128c-12.5 12.5-32.8 12.5-45.3 0z"
+                  fill="currentColor"
+                />
+              </svg>
+            </button>
           </th>
           <th
-            class="w-15 text-center"
+            aria-sort="none"
+            class="w-15 text-center bg-slate-200 dark:bg-slate-800"
           >
-            <abbr
-              class="underline decoration-dashed"
-              title="Points"
+            <button
+              class="cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
+              type="button"
             >
-              PTS
-            </abbr>
+              <abbr
+                class="underline decoration-dashed"
+                title="Points"
+              >
+                PTS
+              </abbr>
+              <svg
+                aria-hidden="true"
+                class="svg-inline--fa fa-sort opacity-30"
+                data-icon="sort"
+                data-prefix="fas"
+                focusable="false"
+                role="img"
+                viewBox="0 0 320 512"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M137.4 41.4c12.5-12.5 32.8-12.5 45.3 0l128 128c9.2 9.2 11.9 22.9 6.9 34.9s-16.6 19.8-29.6 19.8L32 224c-12.9 0-24.6-7.8-29.6-19.8s-2.2-25.7 6.9-34.9l128-128zm0 429.3l-128-128c-9.2-9.2-11.9-22.9-6.9-34.9s16.6-19.8 29.6-19.8l256 0c12.9 0 24.6 7.8 29.6 19.8s2.2 25.7-6.9 34.9l-128 128c-12.5 12.5-32.8 12.5-45.3 0z"
+                  fill="currentColor"
+                />
+              </svg>
+            </button>
           </th>
           <th
-            class="w-15 text-center"
+            aria-sort="none"
+            class="w-15 text-center bg-slate-200 dark:bg-slate-800"
           >
-            <abbr
-              class="underline decoration-dashed"
-              title="Points Percentage"
+            <button
+              class="cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
+              type="button"
             >
-              P%
-            </abbr>
+              <abbr
+                class="underline decoration-dashed"
+                title="Points Percentage"
+              >
+                P%
+              </abbr>
+              <svg
+                aria-hidden="true"
+                class="svg-inline--fa fa-sort opacity-30"
+                data-icon="sort"
+                data-prefix="fas"
+                focusable="false"
+                role="img"
+                viewBox="0 0 320 512"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M137.4 41.4c12.5-12.5 32.8-12.5 45.3 0l128 128c9.2 9.2 11.9 22.9 6.9 34.9s-16.6 19.8-29.6 19.8L32 224c-12.9 0-24.6-7.8-29.6-19.8s-2.2-25.7 6.9-34.9l128-128zm0 429.3l-128-128c-9.2-9.2-11.9-22.9-6.9-34.9s16.6-19.8 29.6-19.8l256 0c12.9 0 24.6 7.8 29.6 19.8s2.2 25.7-6.9 34.9l-128 128c-12.5 12.5-32.8 12.5-45.3 0z"
+                  fill="currentColor"
+                />
+              </svg>
+            </button>
           </th>
           <th
-            class="w-15 text-center"
+            aria-sort="none"
+            class="w-15 text-center bg-slate-200 dark:bg-slate-800"
           >
-            <abbr
-              class="underline decoration-dashed"
-              title="Regulation Wins"
+            <button
+              class="cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
+              type="button"
             >
-              RW
-            </abbr>
+              <abbr
+                class="underline decoration-dashed"
+                title="Regulation Wins"
+              >
+                RW
+              </abbr>
+              <svg
+                aria-hidden="true"
+                class="svg-inline--fa fa-sort opacity-30"
+                data-icon="sort"
+                data-prefix="fas"
+                focusable="false"
+                role="img"
+                viewBox="0 0 320 512"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M137.4 41.4c12.5-12.5 32.8-12.5 45.3 0l128 128c9.2 9.2 11.9 22.9 6.9 34.9s-16.6 19.8-29.6 19.8L32 224c-12.9 0-24.6-7.8-29.6-19.8s-2.2-25.7 6.9-34.9l128-128zm0 429.3l-128-128c-9.2-9.2-11.9-22.9-6.9-34.9s16.6-19.8 29.6-19.8l256 0c12.9 0 24.6 7.8 29.6 19.8s2.2 25.7-6.9 34.9l-128 128c-12.5 12.5-32.8 12.5-45.3 0z"
+                  fill="currentColor"
+                />
+              </svg>
+            </button>
           </th>
           <th
-            class="w-15 text-center"
+            aria-sort="none"
+            class="w-15 text-center bg-slate-200 dark:bg-slate-800"
           >
-            <abbr
-              class="underline decoration-dashed"
-              title="Regulation plus Overtime Wins"
+            <button
+              class="cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
+              type="button"
             >
-              ROW
-            </abbr>
+              <abbr
+                class="underline decoration-dashed"
+                title="Regulation plus Overtime Wins"
+              >
+                ROW
+              </abbr>
+              <svg
+                aria-hidden="true"
+                class="svg-inline--fa fa-sort opacity-30"
+                data-icon="sort"
+                data-prefix="fas"
+                focusable="false"
+                role="img"
+                viewBox="0 0 320 512"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M137.4 41.4c12.5-12.5 32.8-12.5 45.3 0l128 128c9.2 9.2 11.9 22.9 6.9 34.9s-16.6 19.8-29.6 19.8L32 224c-12.9 0-24.6-7.8-29.6-19.8s-2.2-25.7 6.9-34.9l128-128zm0 429.3l-128-128c-9.2-9.2-11.9-22.9-6.9-34.9s16.6-19.8 29.6-19.8l256 0c12.9 0 24.6 7.8 29.6 19.8s2.2 25.7-6.9 34.9l-128 128c-12.5 12.5-32.8 12.5-45.3 0z"
+                  fill="currentColor"
+                />
+              </svg>
+            </button>
           </th>
           <th
-            class="w-15 text-center"
+            aria-sort="none"
+            class="w-15 text-center bg-slate-200 dark:bg-slate-800"
           >
-            <abbr
-              class="underline decoration-dashed"
-              title="Goals For"
+            <button
+              class="cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
+              type="button"
             >
-              GF
-            </abbr>
+              <abbr
+                class="underline decoration-dashed"
+                title="Goals For"
+              >
+                GF
+              </abbr>
+              <svg
+                aria-hidden="true"
+                class="svg-inline--fa fa-sort opacity-30"
+                data-icon="sort"
+                data-prefix="fas"
+                focusable="false"
+                role="img"
+                viewBox="0 0 320 512"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M137.4 41.4c12.5-12.5 32.8-12.5 45.3 0l128 128c9.2 9.2 11.9 22.9 6.9 34.9s-16.6 19.8-29.6 19.8L32 224c-12.9 0-24.6-7.8-29.6-19.8s-2.2-25.7 6.9-34.9l128-128zm0 429.3l-128-128c-9.2-9.2-11.9-22.9-6.9-34.9s16.6-19.8 29.6-19.8l256 0c12.9 0 24.6 7.8 29.6 19.8s2.2 25.7-6.9 34.9l-128 128c-12.5 12.5-32.8 12.5-45.3 0z"
+                  fill="currentColor"
+                />
+              </svg>
+            </button>
           </th>
           <th
-            class="w-15 text-center"
+            aria-sort="none"
+            class="w-15 text-center bg-slate-200 dark:bg-slate-800"
           >
-            <abbr
-              class="underline decoration-dashed"
-              title="Goals Against"
+            <button
+              class="cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
+              type="button"
             >
-              GA
-            </abbr>
+              <abbr
+                class="underline decoration-dashed"
+                title="Goals Against"
+              >
+                GA
+              </abbr>
+              <svg
+                aria-hidden="true"
+                class="svg-inline--fa fa-sort opacity-30"
+                data-icon="sort"
+                data-prefix="fas"
+                focusable="false"
+                role="img"
+                viewBox="0 0 320 512"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M137.4 41.4c12.5-12.5 32.8-12.5 45.3 0l128 128c9.2 9.2 11.9 22.9 6.9 34.9s-16.6 19.8-29.6 19.8L32 224c-12.9 0-24.6-7.8-29.6-19.8s-2.2-25.7 6.9-34.9l128-128zm0 429.3l-128-128c-9.2-9.2-11.9-22.9-6.9-34.9s16.6-19.8 29.6-19.8l256 0c12.9 0 24.6 7.8 29.6 19.8s2.2 25.7-6.9 34.9l-128 128c-12.5 12.5-32.8 12.5-45.3 0z"
+                  fill="currentColor"
+                />
+              </svg>
+            </button>
           </th>
           <th
-            class="w-15 text-center"
+            aria-sort="none"
+            class="w-15 text-center bg-slate-200 dark:bg-slate-800"
           >
-            <abbr
-              class="underline decoration-dashed"
-              title="Goal Differential"
+            <button
+              class="cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
+              type="button"
             >
-              DIFF
-            </abbr>
+              <abbr
+                class="underline decoration-dashed"
+                title="Goal Differential"
+              >
+                DIFF
+              </abbr>
+              <svg
+                aria-hidden="true"
+                class="svg-inline--fa fa-sort opacity-30"
+                data-icon="sort"
+                data-prefix="fas"
+                focusable="false"
+                role="img"
+                viewBox="0 0 320 512"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M137.4 41.4c12.5-12.5 32.8-12.5 45.3 0l128 128c9.2 9.2 11.9 22.9 6.9 34.9s-16.6 19.8-29.6 19.8L32 224c-12.9 0-24.6-7.8-29.6-19.8s-2.2-25.7 6.9-34.9l128-128zm0 429.3l-128-128c-9.2-9.2-11.9-22.9-6.9-34.9s16.6-19.8 29.6-19.8l256 0c12.9 0 24.6 7.8 29.6 19.8s2.2 25.7-6.9 34.9l-128 128c-12.5 12.5-32.8 12.5-45.3 0z"
+                  fill="currentColor"
+                />
+              </svg>
+            </button>
           </th>
           <th
-            class="w-15 text-center"
+            aria-sort="none"
+            class="w-15 text-center bg-slate-200 dark:bg-slate-800"
           >
-            <abbr
-              class="underline decoration-dashed"
-              title="Home Record"
+            <button
+              class="cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
+              type="button"
             >
-              HOME
-            </abbr>
+              <abbr
+                class="underline decoration-dashed"
+                title="Home Record"
+              >
+                HOME
+              </abbr>
+              <svg
+                aria-hidden="true"
+                class="svg-inline--fa fa-sort opacity-30"
+                data-icon="sort"
+                data-prefix="fas"
+                focusable="false"
+                role="img"
+                viewBox="0 0 320 512"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M137.4 41.4c12.5-12.5 32.8-12.5 45.3 0l128 128c9.2 9.2 11.9 22.9 6.9 34.9s-16.6 19.8-29.6 19.8L32 224c-12.9 0-24.6-7.8-29.6-19.8s-2.2-25.7 6.9-34.9l128-128zm0 429.3l-128-128c-9.2-9.2-11.9-22.9-6.9-34.9s16.6-19.8 29.6-19.8l256 0c12.9 0 24.6 7.8 29.6 19.8s2.2 25.7-6.9 34.9l-128 128c-12.5 12.5-32.8 12.5-45.3 0z"
+                  fill="currentColor"
+                />
+              </svg>
+            </button>
           </th>
           <th
-            class="w-15 text-center"
+            aria-sort="none"
+            class="w-15 text-center bg-slate-200 dark:bg-slate-800"
           >
-            <abbr
-              class="underline decoration-dashed"
-              title="Away Record"
+            <button
+              class="cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
+              type="button"
             >
-              AWAY
-            </abbr>
+              <abbr
+                class="underline decoration-dashed"
+                title="Away Record"
+              >
+                AWAY
+              </abbr>
+              <svg
+                aria-hidden="true"
+                class="svg-inline--fa fa-sort opacity-30"
+                data-icon="sort"
+                data-prefix="fas"
+                focusable="false"
+                role="img"
+                viewBox="0 0 320 512"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M137.4 41.4c12.5-12.5 32.8-12.5 45.3 0l128 128c9.2 9.2 11.9 22.9 6.9 34.9s-16.6 19.8-29.6 19.8L32 224c-12.9 0-24.6-7.8-29.6-19.8s-2.2-25.7 6.9-34.9l128-128zm0 429.3l-128-128c-9.2-9.2-11.9-22.9-6.9-34.9s16.6-19.8 29.6-19.8l256 0c12.9 0 24.6 7.8 29.6 19.8s2.2 25.7-6.9 34.9l-128 128c-12.5 12.5-32.8 12.5-45.3 0z"
+                  fill="currentColor"
+                />
+              </svg>
+            </button>
           </th>
           <th
-            class="w-15 text-center"
+            aria-sort="none"
+            class="w-15 text-center bg-slate-200 dark:bg-slate-800"
           >
-            <abbr
-              class="underline decoration-dashed"
-              title="Shootout Record"
+            <button
+              class="cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
+              type="button"
             >
-              S/O
-            </abbr>
+              <abbr
+                class="underline decoration-dashed"
+                title="Shootout Record"
+              >
+                S/O
+              </abbr>
+              <svg
+                aria-hidden="true"
+                class="svg-inline--fa fa-sort opacity-30"
+                data-icon="sort"
+                data-prefix="fas"
+                focusable="false"
+                role="img"
+                viewBox="0 0 320 512"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M137.4 41.4c12.5-12.5 32.8-12.5 45.3 0l128 128c9.2 9.2 11.9 22.9 6.9 34.9s-16.6 19.8-29.6 19.8L32 224c-12.9 0-24.6-7.8-29.6-19.8s-2.2-25.7 6.9-34.9l128-128zm0 429.3l-128-128c-9.2-9.2-11.9-22.9-6.9-34.9s16.6-19.8 29.6-19.8l256 0c12.9 0 24.6 7.8 29.6 19.8s2.2 25.7-6.9 34.9l-128 128c-12.5 12.5-32.8 12.5-45.3 0z"
+                  fill="currentColor"
+                />
+              </svg>
+            </button>
           </th>
           <th
-            class="w-15 text-center"
+            aria-sort="none"
+            class="w-15 text-center bg-slate-200 dark:bg-slate-800"
           >
-            <abbr
-              class="underline decoration-dashed"
-              title="Last 10 Games Record"
+            <button
+              class="cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
+              type="button"
             >
-              L10
-            </abbr>
+              <abbr
+                class="underline decoration-dashed"
+                title="Last 10 Games Record"
+              >
+                L10
+              </abbr>
+              <svg
+                aria-hidden="true"
+                class="svg-inline--fa fa-sort opacity-30"
+                data-icon="sort"
+                data-prefix="fas"
+                focusable="false"
+                role="img"
+                viewBox="0 0 320 512"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M137.4 41.4c12.5-12.5 32.8-12.5 45.3 0l128 128c9.2 9.2 11.9 22.9 6.9 34.9s-16.6 19.8-29.6 19.8L32 224c-12.9 0-24.6-7.8-29.6-19.8s-2.2-25.7 6.9-34.9l128-128zm0 429.3l-128-128c-9.2-9.2-11.9-22.9-6.9-34.9s16.6-19.8 29.6-19.8l256 0c12.9 0 24.6 7.8 29.6 19.8s2.2 25.7-6.9 34.9l-128 128c-12.5 12.5-32.8 12.5-45.3 0z"
+                  fill="currentColor"
+                />
+              </svg>
+            </button>
           </th>
           <th
-            class="w-15 text-center"
+            aria-sort="none"
+            class="w-15 text-center bg-slate-200 dark:bg-slate-800"
           >
-            <abbr
-              class="underline decoration-dashed"
-              title="Current Streak"
+            <button
+              class="cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
+              type="button"
             >
-              STRK
-            </abbr>
+              <abbr
+                class="underline decoration-dashed"
+                title="Current Streak"
+              >
+                STRK
+              </abbr>
+              <svg
+                aria-hidden="true"
+                class="svg-inline--fa fa-sort opacity-30"
+                data-icon="sort"
+                data-prefix="fas"
+                focusable="false"
+                role="img"
+                viewBox="0 0 320 512"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M137.4 41.4c12.5-12.5 32.8-12.5 45.3 0l128 128c9.2 9.2 11.9 22.9 6.9 34.9s-16.6 19.8-29.6 19.8L32 224c-12.9 0-24.6-7.8-29.6-19.8s-2.2-25.7 6.9-34.9l128-128zm0 429.3l-128-128c-9.2-9.2-11.9-22.9-6.9-34.9s16.6-19.8 29.6-19.8l256 0c12.9 0 24.6 7.8 29.6 19.8s2.2 25.7-6.9 34.9l-128 128c-12.5 12.5-32.8 12.5-45.3 0z"
+                  fill="currentColor"
+                />
+              </svg>
+            </button>
           </th>
         </tr>
       </thead>
       <tbody>
         <tr
           class=""
+          data-pinned="false"
         >
           <td
             class="text-center border ranking"
@@ -192,7 +550,7 @@ exports[`StandingsTable sorts and swaps first six rows when swap condition met a
             1
           </td>
           <td
-            class="border p-1 text-center text-sm font-semibold"
+            class="border p-1 text-center text-sm font-semibold stickyCol"
           >
             <a
               class=""
@@ -308,6 +666,7 @@ exports[`StandingsTable sorts and swaps first six rows when swap condition met a
         </tr>
         <tr
           class=""
+          data-pinned="false"
         >
           <td
             class="text-center border ranking"
@@ -315,7 +674,7 @@ exports[`StandingsTable sorts and swaps first six rows when swap condition met a
             2
           </td>
           <td
-            class="border p-1 text-center text-sm font-semibold"
+            class="border p-1 text-center text-sm font-semibold stickyCol"
           >
             <a
               class=""
@@ -431,6 +790,7 @@ exports[`StandingsTable sorts and swaps first six rows when swap condition met a
         </tr>
         <tr
           class="border-double border-b-4"
+          data-pinned="false"
         >
           <td
             class="text-center border ranking"
@@ -438,7 +798,7 @@ exports[`StandingsTable sorts and swaps first six rows when swap condition met a
             3
           </td>
           <td
-            class="border p-1 text-center text-sm font-semibold"
+            class="border p-1 text-center text-sm font-semibold stickyCol"
           >
             <a
               class="opacity-40"
@@ -560,6 +920,7 @@ exports[`StandingsTable sorts and swaps first six rows when swap condition met a
         </tr>
         <tr
           class=""
+          data-pinned="false"
         >
           <td
             class="text-center border ranking"
@@ -567,7 +928,7 @@ exports[`StandingsTable sorts and swaps first six rows when swap condition met a
             1
           </td>
           <td
-            class="border p-1 text-center text-sm font-semibold"
+            class="border p-1 text-center text-sm font-semibold stickyCol"
           >
             <a
               class=""
@@ -683,6 +1044,7 @@ exports[`StandingsTable sorts and swaps first six rows when swap condition met a
         </tr>
         <tr
           class=""
+          data-pinned="false"
         >
           <td
             class="text-center border ranking"
@@ -690,7 +1052,7 @@ exports[`StandingsTable sorts and swaps first six rows when swap condition met a
             2
           </td>
           <td
-            class="border p-1 text-center text-sm font-semibold"
+            class="border p-1 text-center text-sm font-semibold stickyCol"
           >
             <a
               class=""
@@ -806,6 +1168,7 @@ exports[`StandingsTable sorts and swaps first six rows when swap condition met a
         </tr>
         <tr
           class="border-double border-b-4"
+          data-pinned="false"
         >
           <td
             class="text-center border ranking"
@@ -813,7 +1176,7 @@ exports[`StandingsTable sorts and swaps first six rows when swap condition met a
             3
           </td>
           <td
-            class="border p-1 text-center text-sm font-semibold"
+            class="border p-1 text-center text-sm font-semibold stickyCol"
           >
             <a
               class=""

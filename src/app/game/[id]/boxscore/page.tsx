@@ -133,7 +133,11 @@ const BoxScore: React.FC = () => {
             </div>
           </div>
         </div>
-        <StatsTable stats={playerByGameStats.awayTeam.forwards} team={awayTeam.data.abbreviation} />
+        <StatsTable
+          tableId="away-fwd"
+          stats={playerByGameStats.awayTeam.forwards}
+          team={awayTeam.data.abbreviation}
+        />
         <div className="my-3">
           <div className="flex">
             <TeamLogo src={logos[awayTeam.abbrev]} alt={awayTeam.abbrev} className="mr-2 h-8 w-8" />
@@ -142,7 +146,11 @@ const BoxScore: React.FC = () => {
             </div>
           </div>
         </div>
-        <StatsTable stats={playerByGameStats.awayTeam.defense} team={awayTeam.data.abbreviation} />
+        <StatsTable
+          tableId="away-def"
+          stats={playerByGameStats.awayTeam.defense}
+          team={awayTeam.data.abbreviation}
+        />
         <div className="my-3">
           <div className="flex">
             <TeamLogo src={logos[awayTeam.abbrev]} alt={awayTeam.abbrev} className="mr-2 h-8 w-8" />
@@ -151,7 +159,11 @@ const BoxScore: React.FC = () => {
             </div>
           </div>
         </div>
-        <StatsTable stats={playerByGameStats.awayTeam.goalies} team={awayTeam.data.abbreviation} />
+        <StatsTable
+          tableId="away-g"
+          stats={playerByGameStats.awayTeam.goalies}
+          team={awayTeam.data.abbreviation}
+        />
       </div>
       <div id="homeTeamStats" className={activeStatTeam === 'homeTeam' ? 'block' : 'hidden'}>
         <div className="my-3">
@@ -162,7 +174,11 @@ const BoxScore: React.FC = () => {
             </div>
           </div>
         </div>
-        <StatsTable stats={playerByGameStats.homeTeam.forwards} team={homeTeam.data.abbreviation} />
+        <StatsTable
+          tableId="home-fwd"
+          stats={playerByGameStats.homeTeam.forwards}
+          team={homeTeam.data.abbreviation}
+        />
         <div className="my-3">
           <div className="flex">
             <TeamLogo src={logos[homeTeam.abbrev]} alt={homeTeam.abbrev} className="mr-2 h-8 w-8" />
@@ -171,7 +187,11 @@ const BoxScore: React.FC = () => {
             </div>
           </div>
         </div>
-        <StatsTable stats={playerByGameStats.homeTeam.defense} team={homeTeam.data.abbreviation} />
+        <StatsTable
+          tableId="home-def"
+          stats={playerByGameStats.homeTeam.defense}
+          team={homeTeam.data.abbreviation}
+        />
         <div className="my-3">
           <div className="flex">
             <TeamLogo src={logos[homeTeam.abbrev]} alt={homeTeam.abbrev} className="mr-2 h-8 w-8" />
@@ -180,7 +200,11 @@ const BoxScore: React.FC = () => {
             </div>
           </div>
         </div>
-        <StatsTable stats={playerByGameStats.homeTeam.goalies} team={homeTeam.data.abbreviation} />
+        <StatsTable
+          tableId="home-g"
+          stats={playerByGameStats.homeTeam.goalies}
+          team={homeTeam.data.abbreviation}
+        />
       </div>
     </div>
   );

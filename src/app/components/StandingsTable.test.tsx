@@ -117,7 +117,7 @@ describe('StandingsTable', () => {
       }),
     ];
 
-    const { asFragment } = render(<StandingsTable standings={rows} />);
+    const { asFragment } = render(<StandingsTable tableId="test" standings={rows} />);
 
     const table = screen.getByRole('table');
     const bodyRows = within(table).getAllByRole('row').slice(1); // skip header
@@ -220,7 +220,7 @@ describe('StandingsTable', () => {
       }),
     ];
 
-    render(<StandingsTable standings={rows} view="wildcard" seasonGames={82} />);
+    render(<StandingsTable tableId="test" standings={rows} view="wildcard" seasonGames={82} />);
 
     const magicHeading = screen.getByTitle('Magic Number');
     const tragicHeading = screen.getByTitle('Tragic Number');
@@ -311,7 +311,7 @@ describe('StandingsTable', () => {
       }),
     ];
 
-    render(<StandingsTable standings={rows} view="wildcard" />);
+    render(<StandingsTable tableId="test" standings={rows} view="wildcard" />);
 
     const clinchedRow = screen.getByText('Clinched Team').closest('tr');
     const clinchedCells = within(clinchedRow!).getAllByRole('cell');
@@ -472,7 +472,7 @@ describe('StandingsTable', () => {
       }),
     ];
 
-    render(<StandingsTable standings={rows} view="wildcard" seasonGames={82} />);
+    render(<StandingsTable tableId="test" standings={rows} view="wildcard" seasonGames={82} />);
 
     const lakRow = screen.getByText('Los Angeles Kings').closest('tr');
     const lakCells = within(lakRow!).getAllByRole('cell');
@@ -500,7 +500,7 @@ describe('StandingsTable', () => {
       })
     );
 
-    render(<StandingsTable standings={rows} view="wildcard" />);
+    render(<StandingsTable tableId="test" standings={rows} view="wildcard" />);
 
     expect(screen.queryByTitle('Magic Number')).not.toBeInTheDocument();
     expect(screen.queryByTitle('Tragic Number')).not.toBeInTheDocument();
@@ -538,7 +538,7 @@ describe('StandingsTable', () => {
       }),
     ];
 
-    render(<StandingsTable standings={rows} view="division" />);
+    render(<StandingsTable tableId="test" standings={rows} view="division" />);
 
     const headers = screen.getAllByText(/Central|Pacific/, { selector: 'th' });
     expect(headers).toHaveLength(2);
@@ -575,7 +575,7 @@ describe('StandingsTable', () => {
       }),
     ];
 
-    render(<StandingsTable standings={rows} view="conference" />);
+    render(<StandingsTable tableId="test" standings={rows} view="conference" />);
 
     const bodyRows = screen.getAllByRole('row').slice(1); // skip header
     expect(within(bodyRows[0]).getByText('East 1')).toBeInTheDocument();
@@ -595,7 +595,7 @@ describe('StandingsTable', () => {
       row({ teamAbbrev: { default: 'T3' }, teamName: { default: 'Team 3' }, points: 90 }),
     ];
 
-    render(<StandingsTable standings={rows} view="league" />);
+    render(<StandingsTable tableId="test" standings={rows} view="league" />);
 
     const rowsRendered = screen.getAllByRole('row').slice(1); // skip table header only
     const ranks = rowsRendered.map((r) => within(r).getAllByRole('cell')[0].textContent);
@@ -679,7 +679,7 @@ describe('StandingsTable', () => {
     ];
 
     const { unmount: unmount84 } = render(
-      <StandingsTable standings={rows} view="wildcard" seasonGames={84} />
+      <StandingsTable tableId="test" standings={rows} view="wildcard" seasonGames={84} />
     );
 
     const firstTeamRow = screen.getByText('Team 1').closest('tr');
@@ -696,7 +696,7 @@ describe('StandingsTable', () => {
 
     // Same fixture, only the season length changes -- confirms the 84-game
     // numbers above aren't a coincidence of a hardcoded literal.
-    render(<StandingsTable standings={rows} view="wildcard" seasonGames={82} />);
+    render(<StandingsTable tableId="test" standings={rows} view="wildcard" seasonGames={82} />);
     const eightyTwoFirstTeamCells = within(screen.getByText('Team 1').closest('tr')!).getAllByRole(
       'cell'
     );
@@ -783,7 +783,7 @@ describe('StandingsTable', () => {
       }),
     ];
 
-    render(<StandingsTable standings={rows} view="wildcard" seasonGames={82} />);
+    render(<StandingsTable tableId="test" standings={rows} view="wildcard" seasonGames={82} />);
 
     // HICEIL (max possible 124) beats CLOSER (max possible 79) on ceiling, so
     // it's the magic-number anchor. But CLOSER is the real current 9th place

@@ -1,7 +1,12 @@
+'use client';
+
 import React from 'react';
 import TeamLogo from '@/app/components/TeamLogo';
+import SortableHeader from '@/app/components/SortableHeader';
 import statsStyles from '@/app/components/StatsTable.module.scss';
 import { formatSeason, formatStat } from '@/app/utils/formatters';
+import { parseTimeToSeconds, useRowPin, useTableSort } from '@/app/hooks/useTableSort';
+import type { SortColumns, SortValue } from '@/app/hooks/useTableSort';
 
 type StatHeader = {
   key: string;
@@ -20,6 +25,7 @@ export interface PlayerSeasonTotals {
 }
 
 interface PlayerStatsTableProps {
+  tableId: string;
   stats: PlayerSeasonTotals[];
   statHeaders: readonly StatHeader[];
   showLeague: boolean;
@@ -27,7 +33,29 @@ interface PlayerStatsTableProps {
   headerStyle?: React.CSSProperties;
 }
 
+const teamNameOf = (season: PlayerSeasonTotals) =>
+  typeof season.teamName === 'object' && season.teamName !== null
+    ? season.teamName.default
+    : undefined;
+
+const statValueOf = (season: PlayerSeasonTotals, key: string, altKey?: string) => {
+  const primaryVal = season[key];
+  const altVal = altKey ? season[altKey] : undefined;
+  if (typeof primaryVal === 'number' || typeof primaryVal === 'string') {
+    return primaryVal;
+  }
+  if (typeof altVal === 'number' || typeof altVal === 'string') {
+    return altVal;
+  }
+
+  return undefined;
+};
+
+const toSortValue = (value: string | number | undefined): SortValue =>
+  typeof value === 'string' && value.includes(':') ? parseTimeToSeconds(value) : value;
+
 const PlayerStatsTable: React.FC<PlayerStatsTableProps> = ({
+  tableId,
   stats,
   statHeaders,
   showLeague,
@@ -46,107 +74,113 @@ const PlayerStatsTable: React.FC<PlayerStatsTableProps> = ({
     return present;
   });
 
+  const columns: SortColumns<PlayerSeasonTotals> = {
+    season: { accessor: (s) => Number(s.season), defaultDir: 'asc' },
+    team: { accessor: teamNameOf, defaultDir: 'asc' },
+    league: { accessor: (s) => s.leagueAbbrev, defaultDir: 'asc' },
+  };
+  visibleHeaders.forEach(({ key, altKey }) => {
+    columns[key] = {
+      accessor: (s) => toSortValue(statValueOf(s, key, altKey)),
+      defaultDir: key === 'goalsAgainstAvg' ? 'asc' : 'desc',
+    };
+  });
+
+  const { sortedRows, sort, getSortProps } = useTableSort({ id: tableId, columns, rows: stats });
+  const { getPinProps } = useRowPin();
+  const cellClass = (key: string, base: string) =>
+    sort?.key === key ? `${base} ${statsStyles.sorted}` : base;
+
   return (
-    <div className="overflow-x-auto">
+    <div className={statsStyles.scroller}>
       <table className={statsStyles.statsTable}>
         <thead>
           <tr className={`text-xs border ${headerColorClass}`}>
-            <th className={'p-2 text-center'} style={headerStyle}>
-              Season
-            </th>
-            <th className={'p-2 text-left'} style={headerStyle}>
-              Team
-            </th>
+            <SortableHeader
+              sortProps={getSortProps('season')}
+              label="Season"
+              className="p-2 text-center"
+              style={headerStyle}
+            />
+            <SortableHeader
+              sortProps={getSortProps('team')}
+              label="Team"
+              className={`p-2 text-left ${statsStyles.stickyCol}`}
+              style={headerStyle}
+            />
             {showLeague && (
-              <th className={'p-2 text-left'} style={headerStyle}>
-                League
-              </th>
+              <SortableHeader
+                sortProps={getSortProps('league')}
+                label="League"
+                className="p-2 text-left"
+                style={headerStyle}
+              />
             )}
-            {visibleHeaders.map((h) => {
-              const key = h.key;
-              const label = h.label;
-              const title = h.title as string;
-
-              return (
-                <th key={key} className={`p-2 text-center ${headerColorClass}`} style={headerStyle}>
-                  <abbr className="underline decoration-dashed" title={title}>
-                    {label}
-                  </abbr>
-                </th>
-              );
-            })}
+            {visibleHeaders.map((h) => (
+              <SortableHeader
+                key={h.key}
+                sortProps={getSortProps(h.key)}
+                label={h.label}
+                title={h.title}
+                className={`p-2 text-center ${headerColorClass}`}
+                style={headerStyle}
+              />
+            ))}
           </tr>
         </thead>
         <tbody>
-          {stats.map((season, i) => (
-            <tr key={i} className={`${i % 2 ? 'bg-slate-500/10' : ''}`}>
-              <td className="p-2 border text-center">{formatSeason(season.season)}</td>
-              <td className="">
-                <div className="flex gap-1 items-center">
-                  {season.leagueAbbrev === 'NHL' && (
-                    <TeamLogo
-                      team={
-                        typeof season.teamName === 'object' &&
-                        season.teamName !== null &&
-                        'default' in season.teamName
-                          ? (season.teamName as { default?: string }).default
-                          : undefined
-                      }
-                      className="h-8 w-8 hidden md:block"
-                      alt={String(
-                        typeof season.teamName === 'object' &&
-                          season.teamName !== null &&
-                          'default' in season.teamName
-                          ? (season.teamName as { default?: string }).default
-                          : undefined
-                      )}
-                    />
-                  )}
-                  {typeof season.teamName === 'object' &&
-                  season.teamName !== null &&
-                  'default' in season.teamName
-                    ? (season.teamName as { default?: string }).default
-                    : undefined}
-                </div>
-              </td>
-              {showLeague && <td className="text-left">{season.leagueAbbrev}</td>}
-              {visibleHeaders.map((h) => {
-                const key = h.key;
-                const altKey = h.altKey;
-                const precision = h.precision;
-                const primaryVal = season[key];
-                const altVal = altKey ? season[altKey] : undefined;
-                const value =
-                  typeof primaryVal === 'number' || typeof primaryVal === 'string'
-                    ? primaryVal
-                    : typeof altVal === 'number' || typeof altVal === 'string'
-                      ? altVal
-                      : undefined;
+          {sortedRows.map((season) => {
+            const teamName = teamNameOf(season);
+            const rowId = stats.indexOf(season);
 
-                const content = (() => {
-                  if (value === undefined) {
-                    return '--';
-                  }
-                  if (key === 'plusMinus') {
-                    const n = typeof value === 'number' ? value : Number(value);
-                    if (Number.isNaN(n)) {
+            return (
+              <tr key={rowId} {...getPinProps(rowId)}>
+                <td className={cellClass('season', 'p-2 border text-center')}>
+                  {formatSeason(season.season)}
+                </td>
+                <td className={cellClass('team', statsStyles.stickyCol)}>
+                  <div className="flex gap-1 items-center">
+                    {season.leagueAbbrev === 'NHL' && (
+                      <TeamLogo
+                        team={teamName}
+                        className="h-8 w-8 hidden md:block"
+                        alt={String(teamName)}
+                      />
+                    )}
+                    {teamName}
+                  </div>
+                </td>
+                {showLeague && (
+                  <td className={cellClass('league', 'text-left')}>{season.leagueAbbrev}</td>
+                )}
+                {visibleHeaders.map((h) => {
+                  const value = statValueOf(season, h.key, h.altKey);
+
+                  const content = (() => {
+                    if (value === undefined) {
                       return '--';
                     }
+                    if (h.key === 'plusMinus') {
+                      const n = typeof value === 'number' ? value : Number(value);
+                      if (Number.isNaN(n)) {
+                        return '--';
+                      }
 
-                    return n > 0 ? `+${n}` : `${n}`;
-                  }
+                      return n > 0 ? `+${n}` : `${n}`;
+                    }
 
-                  return formatStat(value as number | string, precision);
-                })();
+                    return formatStat(value, h.precision);
+                  })();
 
-                return (
-                  <td key={key} className="p-2 border text-center text-xs">
-                    {content}
-                  </td>
-                );
-              })}
-            </tr>
-          ))}
+                  return (
+                    <td key={h.key} className={cellClass(h.key, 'p-2 border text-center text-xs')}>
+                      {content}
+                    </td>
+                  );
+                })}
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>

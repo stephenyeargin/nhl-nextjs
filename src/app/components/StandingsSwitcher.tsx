@@ -193,17 +193,32 @@ const StandingsSwitcher: React.FC<StandingsSwitcherProps> = ({
           {view === 'league' ? (
             <section>
               <h2 className="text-xl py-2">League</h2>
-              <StandingsTable standings={leagueRows} view="league" seasonGames={seasonGames} />
+              <StandingsTable
+                tableId="league"
+                standings={leagueRows}
+                view="league"
+                seasonGames={seasonGames}
+              />
             </section>
           ) : (
             <>
               <section>
                 <h2 className="text-xl py-2">Western Conference</h2>
-                <StandingsTable standings={western} view={view} seasonGames={seasonGames} />
+                <StandingsTable
+                  tableId="west"
+                  standings={western}
+                  view={view}
+                  seasonGames={seasonGames}
+                />
               </section>
               <section>
                 <h2 className="text-xl py-2">Eastern Conference</h2>
-                <StandingsTable standings={eastern} view={view} seasonGames={seasonGames} />
+                <StandingsTable
+                  tableId="east"
+                  standings={eastern}
+                  view={view}
+                  seasonGames={seasonGames}
+                />
               </section>
             </>
           )}

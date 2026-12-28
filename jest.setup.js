@@ -31,3 +31,11 @@ if (typeof global.fetch === 'undefined') {
     };
   });
 }
+
+// Default next/navigation mock for client components that read/write the URL (e.g. table sort).
+// Individual tests can override with their own jest.mock('next/navigation', ...).
+jest.mock('next/navigation', () => ({
+  useRouter: () => ({ replace: jest.fn(), push: jest.fn(), prefetch: jest.fn() }),
+  usePathname: () => '/',
+  useSearchParams: () => new global.URLSearchParams(),
+}));
