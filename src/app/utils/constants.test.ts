@@ -12,11 +12,18 @@ import {
   MISS_TYPES,
   GAME_REPORT_NAMES,
   NHL_BRIGHTCOVE_ACCOUNT,
+  isGameFinal,
 } from './constants';
 
 describe('constants exports', () => {
   test('game states contain FINAL', () => {
     expect(GAME_STATES.FINAL).toBe('Final');
+  });
+  test('isGameFinal matches completed game states', () => {
+    ['FINAL', 'OFF', 'OVER'].forEach((s) => expect(isGameFinal(s)).toBe(true));
+    ['LIVE', 'CRIT', 'PRE', 'FUT', undefined, null].forEach((s) =>
+      expect(isGameFinal(s)).toBe(false)
+    );
   });
   test('penalty types has MIN', () => {
     expect(PENALTY_TYPES.MIN).toBe('Minor');

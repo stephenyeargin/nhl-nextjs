@@ -1,12 +1,18 @@
 export const GAME_STATES = {
   FINAL: 'Final',
   OFF: 'Final',
+  OVER: 'Final',
   LIVE: 'Live',
   OT: 'Overtime',
   PRE: 'Pregame',
   FUT: 'Future',
   CRIT: 'Critical',
 };
+
+const FINAL_GAME_STATES = ['FINAL', 'OFF', 'OVER'];
+
+export const isGameFinal = (gameState?: string | null): boolean =>
+  FINAL_GAME_STATES.includes(gameState ?? '');
 
 export const PENALTY_TYPES = {
   BEN: 'Bench Minor',

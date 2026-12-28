@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import TeamLogo from '@/app/components/TeamLogo';
+import { isGameFinal } from '@/app/utils/constants';
 import { formatLocalizedDate, formatLocalizedTime, formatBroadcasts } from '@/app/utils/formatters';
 import styles from '@/app/components/StatsTable.module.scss';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -122,7 +123,7 @@ const TeamSchedule = ({ team, fullSeasonSchedule, headerStyle }: TeamSchedulePro
                 </div>
               </td>
               <td className="text-center">
-                {(game.gameState === 'OFF' || game.gameState === 'FINAL') && (
+                {isGameFinal(game.gameState) && (
                   <>
                     {game.gameOutcome?.lastPeriodType !== 'REG'
                       ? game.gameOutcome?.lastPeriodType
@@ -143,7 +144,7 @@ const TeamSchedule = ({ team, fullSeasonSchedule, headerStyle }: TeamSchedulePro
                 )}
               </td>
               <td>
-                {['OFF', 'FINAL', 'LIVE', 'CRIT'].includes(game.gameState) && (
+                {(isGameFinal(game.gameState) || ['LIVE', 'CRIT'].includes(game.gameState)) && (
                   <Link href={`/game/${game.id}`} className="underline">
                     {game.awayTeam.abbrev} {game.awayTeam.score}-{game.homeTeam.score}{' '}
                     {game.homeTeam.abbrev}

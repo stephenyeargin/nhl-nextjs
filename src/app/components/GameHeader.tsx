@@ -13,7 +13,7 @@ import { useGameContext } from '../contexts/GameContext';
 import { getGameTeamData } from '../utils/teamColors';
 import GameHeaderSkeleton from './GameHeaderSkeleton';
 import type { Game } from '@/app/types/game';
-import { GAME_TYPE_LABELS } from '../utils/constants';
+import { GAME_TYPE_LABELS, isGameFinal } from '../utils/constants';
 
 const GameHeader: React.FC = () => {
   const [isSticky, setIsSticky] = useState(false);
@@ -207,7 +207,7 @@ const GameHeader: React.FC = () => {
         </div>
         {!['FUT', 'PRE'].includes(gameState || '') && (
           <div
-            className={`col-span-2 flex flex-wrap justify-center items-center text-center text-5xl md:text-7xl font-black ${(awayTeam.score ?? 0) < (homeTeam.score ?? 0) && ['FINAL', 'OFF'].includes(gameState || '') ? 'opacity-50' : ''}`}
+            className={`col-span-2 flex flex-wrap justify-center items-center text-center text-5xl md:text-7xl font-black ${(awayTeam.score ?? 0) < (homeTeam.score ?? 0) && isGameFinal(gameState) ? 'opacity-50' : ''}`}
           >
             {situation?.awayTeam?.situationDescriptions?.map((code: string) => (
               <span
@@ -257,7 +257,7 @@ const GameHeader: React.FC = () => {
               )}
             </div>
           )}
-          {(gameState === 'FINAL' || gameState === 'OFF') && periodDescriptor && (
+          {isGameFinal(gameState) && periodDescriptor && (
             <div className="text-center my-2 uppercase">
               <span className="text-xs md:text-sm font-medium px-2 py-1 bg-slate-100 dark:text-black text-nowrap rounded-sm">
                 Final
@@ -333,7 +333,7 @@ const GameHeader: React.FC = () => {
         </div>
         {!['FUT', 'PRE'].includes(gameState || '') && (
           <div
-            className={`col-span-2 flex flex-wrap justify-center items-center text-center text-5xl md:text-7xl font-black ${(awayTeam.score ?? 0) > (homeTeam.score ?? 0) && ['FINAL', 'OFF'].includes(gameState || '') ? 'opacity-50' : ''}`}
+            className={`col-span-2 flex flex-wrap justify-center items-center text-center text-5xl md:text-7xl font-black ${(awayTeam.score ?? 0) > (homeTeam.score ?? 0) && isGameFinal(gameState) ? 'opacity-50' : ''}`}
           >
             {teamHasRecentGoal(homeTeam.abbrev, game) && (
               <Image

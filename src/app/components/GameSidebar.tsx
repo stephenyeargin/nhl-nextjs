@@ -10,6 +10,7 @@ import TeamLogo from './TeamLogo';
 import { getGameTeamData } from '../utils/teamColors';
 import {
   GAME_STATES,
+  isGameFinal,
   GAME_REPORT_NAMES,
   NHL_BRIGHTCOVE_ACCOUNT,
   STAT_CONTEXT,
@@ -490,7 +491,7 @@ const GameSidebar = () => {
                     </div>
                     <div className="text-lg font-bold">{g.homeTeam.score}</div>
                   </div>
-                  {!['OFF', 'FUT', 'FINAL', 'PRE'].includes(g.gameState) ? (
+                  {!(isGameFinal(g.gameState) || ['FUT', 'PRE'].includes(g.gameState)) ? (
                     <div className="flex justify-between">
                       <div>
                         <span className="text-xs font-medium px-2 py-1 bg-red-900 text-white rounded-sm mr-1 uppercase">
@@ -506,7 +507,7 @@ const GameSidebar = () => {
                   ) : (
                     <div className="flex justify-between">
                       <div>
-                        {['OFF', 'FINAL'].includes(g.gameState) && g.gameScheduleState === 'OK' && (
+                        {isGameFinal(g.gameState) && g.gameScheduleState === 'OK' && (
                           <span className="text-xs font-medium px-2 py-1 bg-slate-100 text-black rounded-sm mr-1 uppercase">
                             Final
                             {g.gameOutcome?.lastPeriodType !== 'REG' && (

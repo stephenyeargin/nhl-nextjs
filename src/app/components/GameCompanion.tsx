@@ -16,6 +16,7 @@ import {
   formatTextColorByBackgroundColor,
 } from '@/app/utils/formatters';
 import { sortPlaysByTimeRemaining } from '@/app/utils/sortPlays';
+import { isGameFinal } from '@/app/utils/constants';
 import { isPlainKeyPress } from '@/app/utils/keyboard';
 import { useModalDialog } from '@/app/hooks/useModalDialog';
 import { formatPlayDescription, formatPlayLabel } from '@/app/utils/playDescriptions';
@@ -388,7 +389,7 @@ const GameCompanion: React.FC<GameCompanionProps> = ({ onClose }) => {
   const summary = game.summary as CompanionSummary | undefined;
   const { awayColor, homeColor } = accentColors(awayTeam.abbrev, homeTeam.abbrev);
   const isLive = ['LIVE', 'CRIT'].includes(gameState || '');
-  const isFinal = ['FINAL', 'OFF'].includes(gameState || '');
+  const isFinal = isGameFinal(gameState);
   const showSummary = isFinal || (isLive && Boolean(clock?.inIntermission));
   const isShootout = periodDescriptor?.periodType === 'SO';
   const shootoutAttempts = [...(summary?.shootout?.events || [])]

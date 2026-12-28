@@ -5,6 +5,7 @@ import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { formatMarkdownContent } from '../utils/formatters';
+import { isGameFinal } from '../utils/constants';
 import type { StoryItem } from '@/app/types/content';
 
 interface GameStoryProps {
@@ -16,8 +17,7 @@ interface StoryResponse {
 
 const GameStory: React.FC<GameStoryProps> = ({ game }) => {
   const [content, setStoryContent] = useState<StoryResponse | null>(null);
-  const type =
-    game.gameState === 'FINAL' || game.gameState === 'OFF' ? 'game-recap' : 'game-preview';
+  const type = isGameFinal(game.gameState) ? 'game-recap' : 'game-preview';
 
   useEffect(() => {
     const fetchGameStory = async () => {

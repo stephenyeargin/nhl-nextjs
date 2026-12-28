@@ -12,6 +12,7 @@ import {
   formatPeriodLabel,
 } from '@/app/utils/formatters';
 import TeamLogo from '@/app/components/TeamLogo';
+import { isGameFinal } from '@/app/utils/constants';
 
 interface SeriesStatus {
   topSeedWins: number;
@@ -66,8 +67,8 @@ interface GameTileProps {
 const GameTile = ({ game, logos = {}, hideDate = false, style }: GameTileProps) => {
   const awayScore = game.awayTeam.score ?? 0;
   const homeScore = game.homeTeam.score ?? 0;
-  game.awayTeam.defeated = awayScore < homeScore && ['FINAL', 'OFF'].includes(game.gameState);
-  game.homeTeam.defeated = homeScore < awayScore && ['FINAL', 'OFF'].includes(game.gameState);
+  game.awayTeam.defeated = awayScore < homeScore && isGameFinal(game.gameState);
+  game.homeTeam.defeated = homeScore < awayScore && isGameFinal(game.gameState);
 
   let playoffSeriesStatus = '';
   if (game.seriesStatus && game.gameType === 3) {
@@ -238,7 +239,7 @@ const GameTile = ({ game, logos = {}, hideDate = false, style }: GameTileProps) 
               </span>
             </>
           )}
-          {(game.gameState === 'FINAL' || game.gameState === 'OFF') && (
+          {isGameFinal(game.gameState) && (
             <div>
               <span className="text-sm mr-2" suppressHydrationWarning>
                 {hideDate ? null : formatLocalizedDate(game.startTimeUTC)}

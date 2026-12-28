@@ -14,6 +14,7 @@ import { useGameContext } from '@/app/contexts/GameContext';
 import GameBodySkeleton from '@/app/components/GameBodySkeleton';
 import Headshot from '@/app/components/Headshot';
 import GamePreview from '@/app/components/GamePreview';
+import { isGameFinal } from '@/app/utils/constants';
 import {
   PENALTY_TYPES,
   PENALTY_DESCRIPTIONS,
@@ -208,7 +209,7 @@ const GamePage: React.FC = () => {
 
   return (
     <div>
-      {['FUT', 'PRE', 'OFF', 'FINAL'].includes(game.gameState || '') && (
+      {(['FUT', 'PRE'].includes(game.gameState || '') || isGameFinal(game.gameState)) && (
         <GameStory game={game as React.ComponentProps<typeof GameStory>['game']} />
       )}
       {Boolean(matchup) && (
