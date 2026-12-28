@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import GameBodySkeleton from '@/app/components/GameBodySkeleton';
 import StatsTable from '@/app/components/StatsTable';
 import TeamLogo from '@/app/components/TeamLogo';
-import { getTeamDataByAbbreviation } from '@/app/utils/teamData';
+import { getGameTeamData } from '@/app/utils/teamColors';
 import { notFound, useParams } from 'next/navigation';
 import TeamToggle from '@/app/components/TeamToggle';
 
@@ -104,8 +104,9 @@ const BoxScore: React.FC = () => {
   }
 
   const { homeTeam, awayTeam, boxScore } = gameData;
-  homeTeam.data = getTeamDataByAbbreviation(homeTeam.abbrev, true) || {};
-  awayTeam.data = getTeamDataByAbbreviation(awayTeam.abbrev, false) || {};
+  const { awayTeamData, homeTeamData } = getGameTeamData(awayTeam.abbrev, homeTeam.abbrev);
+  homeTeam.data = homeTeamData;
+  awayTeam.data = awayTeamData;
   logos[homeTeam.abbrev] = homeTeam.logo || '';
   logos[awayTeam.abbrev] = awayTeam.logo || '';
 

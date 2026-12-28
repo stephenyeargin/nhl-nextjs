@@ -10,7 +10,7 @@ import TeamLogo from './TeamLogo';
 import SirenOnSVG from '@/app/assets/siren-on-solid.svg';
 import Image from 'next/image';
 import { useGameContext } from '../contexts/GameContext';
-import { getTeamDataByAbbreviation } from '../utils/teamData';
+import { getGameTeamData } from '../utils/teamColors';
 import GameHeaderSkeleton from './GameHeaderSkeleton';
 import type { Game } from '@/app/types/game';
 import { GAME_TYPE_LABELS } from '../utils/constants';
@@ -67,8 +67,9 @@ const GameHeader: React.FC = () => {
     startTimeUTC,
   } = game as Game;
 
-  awayTeam.data = getTeamDataByAbbreviation(awayTeam.abbrev, false);
-  homeTeam.data = getTeamDataByAbbreviation(homeTeam.abbrev, true);
+  const { awayTeamData, homeTeamData } = getGameTeamData(awayTeam.abbrev, homeTeam.abbrev);
+  awayTeam.data = awayTeamData;
+  homeTeam.data = homeTeamData;
 
   let gameHeaderClass = 'grid grid-cols-12 my-5 border rounded-lg shadow-xs py-4 items-center';
   if (isSticky) {

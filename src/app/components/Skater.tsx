@@ -29,6 +29,7 @@ interface SkaterProps {
   team?: string;
   compactMobile?: boolean;
   responsiveToContainer?: boolean;
+  color?: string;
 }
 
 export const Skater: React.FC<SkaterProps> = ({
@@ -38,8 +39,9 @@ export const Skater: React.FC<SkaterProps> = ({
   team = 'NHL',
   compactMobile = false,
   responsiveToContainer = false,
+  color,
 }) => {
-  const { teamColor } = getTeamDataByAbbreviation(team, true);
+  const teamColor = color ?? getTeamDataByAbbreviation(team, true).teamColor;
   const hasSecondsRemaining =
     player.secondsRemaining !== undefined && player.secondsRemaining !== null;
 
