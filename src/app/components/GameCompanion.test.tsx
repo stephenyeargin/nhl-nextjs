@@ -72,6 +72,13 @@ const wrap = (g: ReturnType<typeof game>, onClose = jest.fn()) => (
   </GameContext.Provider>
 );
 
+const renderCompanion = async (ui: React.ReactElement) => {
+  const result = render(ui);
+  await act(async () => {});
+
+  return result;
+};
+
 const boxscore = {
   playerByGameStats: {
     awayTeam: {
@@ -136,7 +143,7 @@ beforeEach(() => {
 
 describe('GameCompanion', () => {
   it('renders scoreboard, power play, stats, and latest plays', async () => {
-    render(wrap(game(1)));
+    await renderCompanion(wrap(game(1)));
 
     expect(screen.getByRole('dialog', { name: 'Fullscreen mode' })).toBeInTheDocument();
     expect(screen.getByText('12:34')).toBeInTheDocument();
@@ -149,8 +156,8 @@ describe('GameCompanion', () => {
     );
   });
 
-  it('labels a pulled goalie as an empty net rather than a power play', () => {
-    render(
+  it('labels a pulled goalie as an empty net rather than a power play', async () => {
+    await renderCompanion(
       wrap(
         game(0, {
           situation: {
@@ -165,7 +172,7 @@ describe('GameCompanion', () => {
     expect(screen.queryByText(/ PP/)).not.toBeInTheDocument();
   });
 
-  it('keeps assists on older goals in the shorter rows', () => {
+  it('keeps assists on older goals in the shorter rows', async () => {
     const g = game(3, { gameState: 'OFF' });
     const goals = (g.summary.scoring[0].goals as Record<string, unknown>[]).map((goal, i) => ({
       ...goal,
@@ -173,7 +180,7 @@ describe('GameCompanion', () => {
       assists: i === 0 ? [{ lastName: { default: 'Helper' }, name: { default: 'H. Helper' } }] : [],
     }));
     g.summary.scoring[0].goals = goals as (typeof g.summary.scoring)[0]['goals'];
-    render(wrap(g));
+    await renderCompanion(wrap(g));
 
     expect(screen.getByText('Helper')).toBeInTheDocument();
     expect(screen.getAllByText('Unassisted')).toHaveLength(2);
@@ -191,14 +198,14 @@ describe('GameCompanion', () => {
     },
   ];
 
-  it('shows the shootout tally and labels the winner after a shootout', () => {
+  it('shows the shootout tally and labels the winner after a shootout', async () => {
     const g = game(1, {
       gameState: 'OFF',
       periodDescriptor: { number: 5, periodType: 'SO', maxRegulationPeriods: 3 },
     });
     g.summary.scoring[0].periodDescriptor = { number: 5, periodType: 'SO' };
     (g.summary as Record<string, unknown>).shootout = { events: shootoutEvents };
-    render(wrap(g));
+    await renderCompanion(wrap(g));
 
     expect(screen.getByText('Final/SO')).toBeInTheDocument();
     expect(screen.getByText('Shootout')).toBeInTheDocument();
@@ -208,13 +215,13 @@ describe('GameCompanion', () => {
     expect(screen.getAllByTitle('Not taken')).toHaveLength(1);
   });
 
-  it('replaces On Ice with the shootout during a live shootout', () => {
+  it('replaces On Ice with the shootout during a live shootout', async () => {
     const g = game(0, {
       periodDescriptor: { number: 5, periodType: 'SO', maxRegulationPeriods: 3 },
       situation: undefined,
     });
     (g.summary as Record<string, unknown>).shootout = { events: shootoutEvents };
-    render(wrap(g));
+    await renderCompanion(wrap(g));
 
     expect(screen.getByText('Shootout', { selector: 'div' })).toBeInTheDocument();
     expect(screen.getByText('1–0')).toBeInTheDocument();
@@ -224,8 +231,8 @@ describe('GameCompanion', () => {
     expect(screen.queryByText('On Ice')).not.toBeInTheDocument();
   });
 
-  it('shows a goal alert when a score increases', () => {
-    const { rerender } = render(wrap(game(0)));
+  it('shows a goal alert when a score increases', async () => {
+    const { rerender } = await renderCompanion(wrap(game(0)));
     expect(screen.queryByText('Goal!')).not.toBeInTheDocument();
 
     rerender(wrap(game(1)));
@@ -234,14 +241,14 @@ describe('GameCompanion', () => {
 
   it('closes on Escape when not fullscreen', async () => {
     const onClose = jest.fn();
-    render(wrap(game(0), onClose));
+    await renderCompanion(wrap(game(0), onClose));
     await act(async () => {
       fireEvent.keyDown(window, { key: 'Escape' });
     });
     expect(onClose).toHaveBeenCalled();
   });
 
-  it('shows players on ice, empty net, and the penalty box during live play', () => {
+  it('shows players on ice, empty net, and the penalty box during live play', async () => {
     const g = game(0);
     const skater = (playerId: number, name: string, totalSOI = 90) => ({
       playerId,
@@ -264,7 +271,7 @@ describe('GameCompanion', () => {
         penaltyBox: [{ ...skater(17, 'H. Boxed'), secondsRemaining: 74 }],
       },
     };
-    render(wrap(g));
+    await renderCompanion(wrap(g));
 
     expect(screen.getByText('On Ice')).toBeInTheDocument();
     expect(screen.getByText('A. Center')).toBeInTheDocument();
@@ -275,7 +282,7 @@ describe('GameCompanion', () => {
   });
 
   it('shows goaltending and top skaters during intermission', async () => {
-    render(
+    await renderCompanion(
       wrap(game(1, { clock: { timeRemaining: '15:00', running: true, inIntermission: true } }))
     );
 
@@ -299,7 +306,7 @@ describe('GameCompanion', () => {
         assists: 0,
       },
     ];
-    render(wrap(g));
+    await renderCompanion(wrap(g));
 
     expect(screen.getByText('Final')).toBeInTheDocument();
     expect(screen.getByText('Three Stars')).toBeInTheDocument();
@@ -338,22 +345,22 @@ describe('GameCompanion', () => {
       });
     };
 
-    it('asks for the fullscreen mode view itself to go fullscreen when it opens', () => {
-      render(wrap(game(0)));
+    it('asks for the fullscreen mode view itself to go fullscreen when it opens', async () => {
+      await renderCompanion(wrap(game(0)));
       expect(requestFullscreen).toHaveBeenCalledTimes(1);
     });
 
-    it('closes when the browser leaves fullscreen on its own', () => {
+    it('closes when the browser leaves fullscreen on its own', async () => {
       const onClose = jest.fn();
-      render(wrap(game(0), onClose));
+      await renderCompanion(wrap(game(0), onClose));
       setFullscreen(true);
       setFullscreen(false);
       expect(onClose).toHaveBeenCalled();
     });
 
-    it('stays open when F switches back to a windowed view', () => {
+    it('stays open when F switches back to a windowed view', async () => {
       const onClose = jest.fn();
-      render(wrap(game(0), onClose));
+      await renderCompanion(wrap(game(0), onClose));
       setFullscreen(true);
       fireEvent.keyDown(window, { key: 'f' });
       expect(exitFullscreen).toHaveBeenCalled();
@@ -361,17 +368,17 @@ describe('GameCompanion', () => {
       expect(onClose).not.toHaveBeenCalled();
     });
 
-    it('closes on Escape even while in browser fullscreen', () => {
+    it('closes on Escape even while in browser fullscreen', async () => {
       const onClose = jest.fn();
-      render(wrap(game(0), onClose));
+      await renderCompanion(wrap(game(0), onClose));
       setFullscreen(true);
       fireEvent.keyDown(window, { key: 'Escape' });
       expect(exitFullscreen).toHaveBeenCalled();
       expect(onClose).toHaveBeenCalled();
     });
 
-    it('ignores F with modifier keys or while typing', () => {
-      render(
+    it('ignores F with modifier keys or while typing', async () => {
+      await renderCompanion(
         <>
           <input aria-label="search" />
           {wrap(game(0))}
@@ -395,7 +402,7 @@ describe('GameCompanion', () => {
       configurable: true,
       value: { request: () => new Promise((r) => (resolve = r)) },
     });
-    const { unmount } = render(wrap(game(0)));
+    const { unmount } = await renderCompanion(wrap(game(0)));
     unmount();
     await act(async () => {
       resolve(sentinel);
@@ -404,7 +411,7 @@ describe('GameCompanion', () => {
   });
 
   it('shows goalie time on ice in the TOI column', async () => {
-    render(
+    await renderCompanion(
       wrap(game(1, { clock: { timeRemaining: '15:00', running: true, inIntermission: true } }))
     );
     expect(await screen.findByText('A. Goalie')).toBeInTheDocument();
