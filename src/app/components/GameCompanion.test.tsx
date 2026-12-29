@@ -60,7 +60,10 @@ const wrap = (g: ReturnType<typeof game>, onClose = jest.fn()) => (
         gameData: {
           game: g,
           rightRail: {
-            teamGameStats: [{ category: 'hits', awayValue: 3, homeValue: 5 }],
+            teamGameStats: [
+              { category: 'hits', awayValue: 3, homeValue: 5 },
+              { category: 'takeaways', awayValue: 0, homeValue: 0 },
+            ],
           },
         },
         gameState: g.gameState,
@@ -154,6 +157,15 @@ describe('GameCompanion', () => {
       '/api/nhl/gamecenter/1/play-by-play',
       expect.anything()
     );
+  });
+
+  it('splits a 0–0 stat bar evenly', async () => {
+    await renderCompanion(wrap(game(1)));
+
+    const bar = screen.getByText('Takeaways').parentElement?.nextElementSibling;
+    const [awayFill, homeFill] = Array.from(bar?.children || []) as HTMLElement[];
+    expect(awayFill.style.width).toBe('50%');
+    expect(homeFill.style.width).toBe('50%');
   });
 
   it('labels a pulled goalie as an empty net rather than a power play', async () => {
@@ -417,5 +429,180 @@ describe('GameCompanion', () => {
     expect(await screen.findByText('A. Goalie')).toBeInTheDocument();
     expect(screen.getByText('20:00')).toBeInTheDocument();
     expect(screen.getByText(/SV · \.900/)).toBeInTheDocument();
+  });
+  describe('before the game', () => {
+    const pregame = (gameState: string) =>
+      game(0, {
+        gameState,
+        startTimeUTC: new Date(Date.now() + (2 * 3600 + 5 * 60) * 1000).toISOString(),
+        venue: { default: 'Big Arena' },
+        awayTeam: { ...team('AWY', 1, 0), record: '20-10-2' },
+        clock: undefined,
+        situation: undefined,
+        summary: undefined,
+        matchup: {
+          skaterComparison: {
+            contextLabel: 'last_5_games',
+            leaders: [
+              {
+                category: 'goals',
+                awayLeader: {
+                  playerId: 1,
+                  firstName: { default: 'Away' },
+                  lastName: { default: 'Scorer' },
+                  value: 4,
+                },
+                homeLeader: {
+                  playerId: 2,
+                  firstName: { default: 'Home' },
+                  lastName: { default: 'Shooter' },
+                  value: 3,
+                },
+              },
+            ],
+          },
+        },
+      });
+
+    const wrapPreview = (g: Record<string, unknown>) => (
+      <GameContext.Provider
+        value={
+          {
+            gameData: {
+              game: g,
+              rightRail: {
+                seasonSeries: [
+                  {
+                    id: 10,
+                    gameState: 'OFF',
+                    startTimeUTC: '2026-11-02T00:00:00Z',
+                    awayTeam: { abbrev: 'HOM', score: 3 },
+                    homeTeam: { abbrev: 'AWY', score: 4 },
+                    gameOutcome: { lastPeriodType: 'SO' },
+                  },
+                  {
+                    id: 1,
+                    gameState: g.gameState,
+                    startTimeUTC: g.startTimeUTC,
+                    awayTeam: { abbrev: 'AWY' },
+                    homeTeam: { abbrev: 'HOM' },
+                  },
+                  {
+                    id: 30,
+                    gameState: 'FUT',
+                    startTimeUTC: '2027-02-14T00:00:00Z',
+                    awayTeam: { abbrev: 'HOM' },
+                    homeTeam: { abbrev: 'AWY' },
+                  },
+                ],
+                last10Record: {
+                  awayTeam: {
+                    record: '6-2-2',
+                    pastGameResults: [
+                      { gameResult: 'W', opponentAbbrev: 'BOS' },
+                      { gameResult: 'OTL', opponentAbbrev: 'TOR' },
+                      { gameResult: 'SOL', opponentAbbrev: 'MTL' },
+                      { gameResult: 'L', opponentAbbrev: 'OTT' },
+                    ],
+                  },
+                },
+                teamSeasonStats: {
+                  awayTeam: { ppPctg: 0.25, ppPctgRank: 3 },
+                  homeTeam: { ppPctg: 0.2, ppPctgRank: 12 },
+                },
+              },
+            },
+            gameState: g.gameState,
+            pageError: null,
+          } as unknown as Ctx
+        }
+      >
+        <GameCompanion onClose={jest.fn()} />
+      </GameContext.Provider>
+    );
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it('shows a countdown, game details, and the matchup for an upcoming game', async () => {
+      jest.useFakeTimers();
+      await renderCompanion(wrapPreview(pregame('FUT')));
+
+      expect(screen.getByText('Upcoming')).toBeInTheDocument();
+      expect(screen.getByLabelText('Time until puck drop')).toHaveTextContent('2:05:00');
+      expect(screen.getByText(/Puck drop .* · Big Arena/)).toBeInTheDocument();
+      expect(screen.getByText('20-10-2')).toBeInTheDocument();
+      expect(screen.getByText('A. Scorer')).toBeInTheDocument();
+      expect(screen.getByText('25.0%')).toBeInTheDocument();
+      expect(screen.getByText('3rd')).toBeInTheDocument();
+      expect(screen.getByText('F/SO')).toBeInTheDocument();
+      expect(screen.getByText('This game')).toBeInTheDocument();
+      expect(screen.getAllByText(/^(Nov|Feb) \d+$/)).toHaveLength(2);
+      expect(screen.getByTitle('OTL vs TOR')).toHaveTextContent('OTL');
+      expect(screen.getByTitle('SOL vs MTL')).toHaveTextContent('SOL');
+      expect(screen.getByTitle('L vs OTT')).toHaveTextContent('L');
+      expect(screen.queryByText('No plays yet.')).not.toBeInTheDocument();
+      expect(screen.queryByText(/SOG/)).not.toBeInTheDocument();
+      expect(global.fetch).not.toHaveBeenCalled();
+
+      await act(async () => {
+        jest.advanceTimersByTime(65 * 1000);
+      });
+      expect(screen.getByLabelText('Time until puck drop')).toHaveTextContent('2:03:55');
+    });
+
+    it('keeps every meeting and drops the Last 10 detail when the column overflows', async () => {
+      const scroll = jest
+        .spyOn(HTMLElement.prototype, 'scrollHeight', 'get')
+        .mockImplementation(function (this: HTMLElement) {
+          return this.tagName === 'SECTION' ? 1000 : 0;
+        });
+      const client = jest
+        .spyOn(HTMLElement.prototype, 'clientHeight', 'get')
+        .mockImplementation(function (this: HTMLElement) {
+          return this.tagName === 'SECTION' ? 500 : 0;
+        });
+
+      await renderCompanion(wrapPreview(pregame('FUT')));
+
+      expect(screen.getByText('F/SO')).toBeInTheDocument();
+      expect(screen.getByText('This game')).toBeInTheDocument();
+      expect(screen.getAllByText(/^(Nov|Feb) \d+$/)).toHaveLength(2);
+      expect(screen.getByText('6-2-2')).toBeInTheDocument();
+      expect(screen.queryByTitle('OTL vs TOR')).not.toBeInTheDocument();
+
+      scroll.mockRestore();
+      client.mockRestore();
+    });
+
+    it('keeps the preview columns and countdown during pregame', async () => {
+      jest.useFakeTimers();
+      await renderCompanion(wrapPreview(pregame('PRE')));
+
+      expect(screen.getByText('Pregame')).toBeInTheDocument();
+      expect(screen.getByLabelText('Time until puck drop')).toHaveTextContent('2:05:00');
+      expect(screen.getByText('Season Series')).toBeInTheDocument();
+      expect(screen.getByText('Players to Watch', { exact: false })).toBeInTheDocument();
+      expect(screen.getByText('Season Stats')).toBeInTheDocument();
+      expect(screen.getByText('A. Scorer')).toBeInTheDocument();
+      expect(screen.queryByText('Latest Plays')).not.toBeInTheDocument();
+      expect(screen.queryByText('Game Stats')).not.toBeInTheDocument();
+      expect(global.fetch).not.toHaveBeenCalled();
+
+      await act(async () => {
+        jest.advanceTimersByTime(65 * 1000);
+      });
+      expect(screen.getByLabelText('Time until puck drop')).toHaveTextContent('2:03:55');
+    });
+
+    it('shows "Starting soon" when a pregame game passes its start time', async () => {
+      await renderCompanion(
+        wrapPreview({ ...pregame('PRE'), startTimeUTC: new Date(Date.now() - 60000).toISOString() })
+      );
+
+      expect(screen.getByLabelText('Time until puck drop')).toHaveTextContent('Starting soon');
+      expect(screen.getByText('Season Stats')).toBeInTheDocument();
+    });
   });
 });

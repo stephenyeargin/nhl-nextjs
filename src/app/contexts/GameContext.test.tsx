@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import GameProvider, { useGameContext } from './GameContext';
 import * as formatters from '@/app/utils/formatters';
 
@@ -87,5 +87,77 @@ describe('GameContext', () => {
 
     await waitFor(() => expect(screen.getByTestId('page-error')).toBeTruthy());
     expect(screen.getByTestId('page-error').textContent).toMatch(/Game not found/);
+  });
+  describe('refresh schedule', () => {
+    const MIN = 60 * 1000;
+    const landingCalls = () =>
+      mockFetch.mock.calls.filter(([url]) => String(url).endsWith('/landing')).length;
+
+    const renderWith = async (landing: Record<string, unknown>) => {
+      global.fetch = mockFetch;
+      mockFetch.mockImplementation(async (url) =>
+        makeFetchResponse(true, String(url).endsWith('/landing') ? landing : {})
+      );
+      render(
+        <GameProvider gameId="1">
+          <TestConsumer />
+        </GameProvider>
+      );
+      await act(async () => {});
+      mockFetch.mockClear();
+    };
+
+    const advance = async (ms: number) => {
+      await act(async () => {
+        jest.advanceTimersByTime(ms);
+      });
+    };
+
+    beforeEach(() => {
+      jest.useFakeTimers();
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    test('waits until 30 minutes before an upcoming game starts', async () => {
+      await renderWith({
+        gameState: 'FUT',
+        gameScheduleState: 'OK',
+        startTimeUTC: new Date(Date.now() + 120 * MIN).toISOString(),
+      });
+
+      await advance(60 * MIN);
+      expect(landingCalls()).toBe(0);
+
+      await advance(30 * MIN);
+      expect(landingCalls()).toBe(1);
+
+      await advance(15 * 1000);
+      expect(landingCalls()).toBe(2);
+    });
+
+    test('polls an upcoming game that is less than 30 minutes away', async () => {
+      await renderWith({
+        gameState: 'FUT',
+        gameScheduleState: 'OK',
+        startTimeUTC: new Date(Date.now() + 10 * MIN).toISOString(),
+      });
+
+      await advance(15 * 1000);
+      expect(landingCalls()).toBe(1);
+    });
+
+    test('polls a pregame game', async () => {
+      await renderWith({
+        gameState: 'PRE',
+        gameScheduleState: 'OK',
+        startTimeUTC: new Date(Date.now() + 20 * MIN).toISOString(),
+      });
+
+      await advance(30 * 1000);
+      expect(landingCalls()).toBe(2);
+    });
   });
 });

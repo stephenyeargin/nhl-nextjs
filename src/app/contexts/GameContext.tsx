@@ -96,6 +96,9 @@ export const useGameContext = (): GameContextValue => {
 };
 
 const GAME_REFRESH_TTL = 15 * 1000; // 15 seconds
+// Upcoming games refetch once this long before puck drop, when the NHL switches them to PRE.
+const PREGAME_LEAD_MS = 30 * 60 * 1000;
+const MAX_TIMEOUT_MS = 2 ** 31 - 1;
 
 interface GameProviderProps {
   gameId: string;
@@ -106,10 +109,12 @@ export const GameProvider: React.FC<GameProviderProps> = ({ gameId, children }) 
   const [gameData, setGameData] = useState<GameDataShape | null>(null);
   const [gameState, setGameState] = useState<string | null>(null);
   const [gameScheduleState, setGameScheduleState] = useState<string | null>(null);
+  const [startTimeUTC, setStartTimeUTC] = useState<string | null>(null);
   const [pageError, setPageError] = useState<PageError | null>(null);
 
   useEffect(() => {
     let intervalId: ReturnType<typeof setInterval> | undefined;
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
 
     const fetchGameData = async () => {
       let game: GameLanding | undefined;
@@ -170,20 +175,34 @@ export const GameProvider: React.FC<GameProviderProps> = ({ gameId, children }) 
       });
       setGameState(game ? game.gameState || null : null);
       setGameScheduleState(game ? game.gameScheduleState || null : null);
+      setStartTimeUTC(game?.startTimeUTC ? String(game.startTimeUTC) : null);
     };
 
     fetchGameData();
 
     if (!['OFF'].includes(gameState || '') && gameScheduleState === 'OK') {
-      intervalId = setInterval(fetchGameData, GAME_REFRESH_TTL);
+      const startPolling = () => {
+        intervalId = setInterval(fetchGameData, GAME_REFRESH_TTL);
+      };
+      const wakeAt = startTimeUTC ? new Date(startTimeUTC).getTime() - PREGAME_LEAD_MS : NaN;
+      const delay = wakeAt - Date.now();
+      if (gameState === 'FUT' && delay > 0) {
+        if (delay <= MAX_TIMEOUT_MS) {
+          timeoutId = setTimeout(() => {
+            fetchGameData();
+            startPolling();
+          }, delay);
+        }
+      } else {
+        startPolling();
+      }
     }
 
     return () => {
-      if (intervalId) {
-        clearInterval(intervalId);
-      }
+      clearInterval(intervalId);
+      clearTimeout(timeoutId);
     };
-  }, [gameId, gameState, gameScheduleState]);
+  }, [gameId, gameState, gameScheduleState, startTimeUTC]);
 
   const value: GameContextValue = { gameData, gameState, pageError };
 

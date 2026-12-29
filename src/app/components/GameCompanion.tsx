@@ -6,11 +6,18 @@ import { faCheck, faCompress, faExpand, faXmark } from '@fortawesome/free-solid-
 import { useGameContext } from '@/app/contexts/GameContext';
 import GameClock from './GameClock';
 import GameCompanionSummary, { type ThreeStar } from './GameCompanionSummary';
+import GameCompanionPreview, {
+  type PreviewMatchup,
+  type PreviewRightRail,
+} from './GameCompanionPreview';
 import TeamLogo from './TeamLogo';
+import ClippedList from './ClippedList';
 import Headshot from './Headshot';
 import { getTeamDataByAbbreviation } from '@/app/utils/teamData';
 import { accentColors } from '@/app/utils/teamColors';
 import {
+  formatBroadcasts,
+  formatLocalizedTime,
   formatPeriodLabel,
   formatStatValue,
   formatTextColorByBackgroundColor,
@@ -131,64 +138,6 @@ const formatSeconds = (total = 0) =>
 const teamColor = (team: GameTeam, isHome: boolean) =>
   getTeamDataByAbbreviation(team.abbrev, isHome)?.teamColor || '#334155';
 
-interface ClippedListProps {
-  className?: string;
-  listClassName?: string;
-  moreLabel?: (_hidden: number) => string;
-  children: React.ReactNode;
-}
-
-// Shows as many whole rows as fit and replaces the rest with a "+N" line, instead of
-// cutting a row in half.
-const ClippedList: React.FC<ClippedListProps> = ({
-  className = '',
-  listClassName = '',
-  moreLabel = (hidden) => `+${hidden} earlier`,
-  children,
-}) => {
-  const listRef = useRef<HTMLUListElement>(null);
-  const [hidden, setHidden] = useState(0);
-
-  useEffect(() => {
-    const list = listRef.current;
-    if (!list) {
-      return;
-    }
-    const measure = () => {
-      const rows = Array.from(list.children) as HTMLElement[];
-      const firstHidden = rows.findIndex(
-        (row) => row.offsetTop + row.offsetHeight > list.clientHeight
-      );
-      const visible = firstHidden < 0 ? rows.length : firstHidden;
-      rows.forEach((row, i) => {
-        row.style.visibility = i < visible ? '' : 'hidden';
-      });
-      setHidden(rows.length - visible);
-    };
-    measure();
-    if (typeof ResizeObserver === 'undefined') {
-      return;
-    }
-    const observer = new ResizeObserver(measure);
-    observer.observe(list);
-
-    return () => observer.disconnect();
-  });
-
-  return (
-    <div className={`flex min-h-0 flex-col ${className}`}>
-      <ul ref={listRef} className={`relative min-h-0 overflow-hidden ${listClassName}`}>
-        {children}
-      </ul>
-      {hidden > 0 && (
-        <div className="shrink-0 pt-[0.5vh] text-[2vh] font-semibold text-slate-500">
-          {moreLabel(hidden)}
-        </div>
-      )}
-    </div>
-  );
-};
-
 const useWakeLock = () => {
   useEffect(() => {
     let lock: WakeLockSentinel | null = null;
@@ -220,6 +169,38 @@ const useWakeLock = () => {
       lock?.release().catch(() => undefined);
     };
   }, []);
+};
+
+const formatCountdown = (ms: number) => {
+  const total = Math.ceil(ms / 1000);
+  const days = Math.floor(total / 86400);
+  const hours = Math.floor((total % 86400) / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = total % 60;
+  const pad = (n: number) => String(n).padStart(2, '0');
+
+  if (days > 0) {
+    return `${days}d ${pad(hours)}:${pad(minutes)}`;
+  }
+
+  return hours > 0 ? `${hours}:${pad(minutes)}:${pad(seconds)}` : `${minutes}:${pad(seconds)}`;
+};
+
+const useCountdown = (target: string | number | Date | undefined, enabled: boolean) => {
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (!enabled) {
+      return;
+    }
+    const id = setInterval(() => setNow(Date.now()), 1000);
+
+    return () => clearInterval(id);
+  }, [enabled]);
+
+  const time = target ? new Date(target).getTime() : NaN;
+
+  return Number.isNaN(time) ? null : Math.max(0, time - now);
 };
 
 const usePlayByPlay = (gameId: string | number | undefined, live: boolean) => {
@@ -264,8 +245,10 @@ interface GameCompanionProps {
 const GameCompanion: React.FC<GameCompanionProps> = ({ onClose }) => {
   const { gameData } = useGameContext();
   const game = gameData?.game as Game | undefined;
-  const live = ['LIVE', 'CRIT', 'PRE'].includes(game?.gameState || '');
-  const { plays, roster } = usePlayByPlay(game?.id, live);
+  const live = ['LIVE', 'CRIT'].includes(game?.gameState || '');
+  const isPregame = ['FUT', 'PRE'].includes(game?.gameState || '');
+  const { plays, roster } = usePlayByPlay(isPregame ? undefined : game?.id, live);
+  const countdown = useCountdown(game?.startTimeUTC, isPregame);
   const [idle, setIdle] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [goalAlert, setGoalAlert] = useState<{ team: GameTeam; isHome: boolean } | null>(null);
@@ -493,7 +476,9 @@ const GameCompanion: React.FC<GameCompanionProps> = ({ onClose }) => {
           {team.commonName?.default?.replace(team.placeName?.default || '', '').trim() ||
             team.abbrev}
         </div>
-        {gameState !== 'FUT' && (
+        {isPregame ? (
+          team.record && <div className="text-[2.6vh] text-slate-400">{team.record}</div>
+        ) : (
           <div className="text-[2.6vh] text-slate-400">SOG {team.sog ?? 0}</div>
         )}
       </div>
@@ -502,7 +487,7 @@ const GameCompanion: React.FC<GameCompanionProps> = ({ onClose }) => {
 
   const renderScore = (team: GameTeam) => (
     <div className={`text-center text-[17vh] font-black tabular-nums leading-none ${dimmed(team)}`}>
-      {gameState === 'FUT' || gameState === 'PRE' ? '' : (team.score ?? 0)}
+      {isPregame ? '' : (team.score ?? 0)}
     </div>
   );
 
@@ -921,6 +906,31 @@ const GameCompanion: React.FC<GameCompanionProps> = ({ onClose }) => {
             >
               {statusLabel}
             </div>
+            {isPregame && countdown !== null && (
+              <div
+                className={`mt-[1vh] font-black tabular-nums leading-none ${countdown > 0 ? 'text-[10vh]' : 'whitespace-nowrap text-[4vh] uppercase'}`}
+                aria-label="Time until puck drop"
+              >
+                {countdown > 0 ? formatCountdown(countdown) : 'Starting soon'}
+              </div>
+            )}
+            {isPregame && (
+              <div className="mt-[1.5vh] w-full space-y-[0.3vh] text-[2.2vh] text-slate-400">
+                <div className="truncate">
+                  {[
+                    game.startTimeUTC && `Puck drop ${formatLocalizedTime(game.startTimeUTC)}`,
+                    game.venue?.default,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </div>
+                {Array.isArray(game.tvBroadcasts) && game.tvBroadcasts.length > 0 && (
+                  <div className="truncate" title={formatBroadcasts(game.tvBroadcasts)}>
+                    {formatBroadcasts(game.tvBroadcasts)}
+                  </div>
+                )}
+              </div>
+            )}
             {isLive && clock?.timeRemaining && periodDescriptor?.periodType !== 'SO' && (
               <div
                 className={`mt-[1vh] text-[10vh] font-black tabular-nums leading-none ${!clock.inIntermission && !clock.running ? 'text-slate-400' : ''}`}
@@ -966,7 +976,15 @@ const GameCompanion: React.FC<GameCompanionProps> = ({ onClose }) => {
         </header>
 
         <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,1fr)] gap-[2.5vw] px-[4vw] pb-[4vh]">
-          {showSummary && game.id ? (
+          {isPregame ? (
+            <GameCompanionPreview
+              gameId={game.id}
+              away={{ team: awayTeam, color: awayColor }}
+              home={{ team: homeTeam, color: homeColor }}
+              matchup={game.matchup as PreviewMatchup | undefined}
+              rightRail={gameData?.rightRail as PreviewRightRail | null | undefined}
+            />
+          ) : showSummary && game.id ? (
             <>
               <section className="flex min-h-0 flex-col rounded-xl bg-white/[0.04] p-[3vh]">
                 {shootoutAttempts.length > 0 && renderShootout()}
@@ -1045,53 +1063,57 @@ const GameCompanion: React.FC<GameCompanionProps> = ({ onClose }) => {
               </section>
             </>
           )}
-          <section className="flex min-h-0 flex-col rounded-xl bg-white/[0.04] p-[3vh]">
-            {linescore?.byPeriod &&
-              linescore.byPeriod.length > 0 &&
-              renderPeriodTable(linescore.byPeriod, linescore.totals, 'Goals')}
-            {renderShotsByPeriod()}
-            <h2 className="mb-[1vh] text-[2.6vh] font-bold uppercase tracking-widest text-slate-400">
-              Game Stats
-            </h2>
-            <div className="shrink-0 space-y-[0.8vh]">
-              {rawStats.length === 0 && (
-                <div className="text-[2.6vh] text-slate-500">No stats yet.</div>
-              )}
-              {rawStats.length > 0 &&
-                (['powerPlay', ...STAT_ROWS] as (keyof typeof TEAM_STATS)[]).map((key) => {
-                  const s = stats[key];
-                  if (!s) {
-                    return null;
-                  }
-                  const isPP = key === 'powerPlay';
-                  const away = isPP ? 0 : Number(s.awayValue) || 0;
-                  const home = isPP ? 0 : Number(s.homeValue) || 0;
-                  const total = away + home;
-                  const awayPct = total > 0 ? (away / total) * 100 : 50;
+          {!isPregame && (
+            <section className="flex min-h-0 flex-col rounded-xl bg-white/[0.04] p-[3vh]">
+              {linescore?.byPeriod &&
+                linescore.byPeriod.length > 0 &&
+                renderPeriodTable(linescore.byPeriod, linescore.totals, 'Goals')}
+              {renderShotsByPeriod()}
+              <h2 className="mb-[1vh] text-[2.6vh] font-bold uppercase tracking-widest text-slate-400">
+                Game Stats
+              </h2>
+              <div className="shrink-0 space-y-[0.8vh]">
+                {rawStats.length === 0 && (
+                  <div className="text-[2.6vh] text-slate-500">No stats yet.</div>
+                )}
+                {rawStats.length > 0 &&
+                  (['powerPlay', ...STAT_ROWS] as (keyof typeof TEAM_STATS)[]).map((key) => {
+                    const s = stats[key];
+                    if (!s) {
+                      return null;
+                    }
+                    const isPP = key === 'powerPlay';
+                    const away = isPP ? 0 : Number(s.awayValue) || 0;
+                    const home = isPP ? 0 : Number(s.homeValue) || 0;
+                    const total = away + home;
+                    const awayPct = total > 0 ? (away / total) * 100 : 50;
 
-                  return (
-                    <div key={key}>
-                      <div className="flex justify-between text-[2.2vh]">
-                        <span className="font-bold tabular-nums">
-                          {isPP ? s.awayValue : formatStatValue(key, away)}
-                        </span>
-                        <span className="text-slate-400">{TEAM_STATS[key]}</span>
-                        <span className="font-bold tabular-nums">
-                          {isPP ? s.homeValue : formatStatValue(key, home)}
-                        </span>
-                      </div>
-                      {!isPP && total > 0 && (
-                        <div className="mt-[0.3vh] flex h-[0.7vh] overflow-hidden rounded-full">
-                          <div style={{ width: `${awayPct}%`, backgroundColor: awayColor }} />
-                          <div style={{ width: `${100 - awayPct}%`, backgroundColor: homeColor }} />
+                    return (
+                      <div key={key}>
+                        <div className="flex justify-between text-[2.2vh]">
+                          <span className="font-bold tabular-nums">
+                            {isPP ? s.awayValue : formatStatValue(key, away)}
+                          </span>
+                          <span className="text-slate-400">{TEAM_STATS[key]}</span>
+                          <span className="font-bold tabular-nums">
+                            {isPP ? s.homeValue : formatStatValue(key, home)}
+                          </span>
                         </div>
-                      )}
-                    </div>
-                  );
-                })}
-            </div>
-            {isLive && isShootout && renderCompactScoring()}
-          </section>
+                        {!isPP && (
+                          <div className="mt-[0.3vh] flex h-[0.7vh] overflow-hidden rounded-full">
+                            <div style={{ width: `${awayPct}%`, backgroundColor: awayColor }} />
+                            <div
+                              style={{ width: `${100 - awayPct}%`, backgroundColor: homeColor }}
+                            />
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+              </div>
+              {isLive && isShootout && renderCompactScoring()}
+            </section>
+          )}
         </main>
 
         {goalAlert && (

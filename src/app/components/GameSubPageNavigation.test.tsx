@@ -42,6 +42,7 @@ jest.mock('../contexts/GameContext', () => ({
 const baseGame = {
   id: 1,
   gameState: 'FUT',
+  gameScheduleState: 'OK',
   tvBroadcasts: [],
   homeTeam: { radioLink: 'homeRadio', placeName: { default: 'HomeCity' } },
   awayTeam: { radioLink: 'awayRadio', placeName: { default: 'AwayCity' } },
@@ -93,8 +94,19 @@ describe('GameSubPageNavigation hotkeys', () => {
     expect(screen.getByTestId('fullscreen-mode')).toBeInTheDocument();
   });
 
-  it('only offers shortcuts for pages that exist yet', () => {
+  it('offers fullscreen mode for upcoming games', () => {
     render(<GameSubPageNavigation />);
+
+    expect(screen.getByText('Fullscreen Mode')).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'f' });
+    expect(screen.getByTestId('fullscreen-mode')).toBeInTheDocument();
+  });
+
+  it('only offers shortcuts for pages that exist yet', () => {
+    mockGame = { ...baseGame, gameScheduleState: 'PPD' };
+    render(<GameSubPageNavigation />);
+
+    expect(screen.queryByText('Fullscreen Mode')).not.toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: 'p' });
     fireEvent.keyDown(window, { key: 'b' });

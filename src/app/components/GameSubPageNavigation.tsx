@@ -29,6 +29,7 @@ interface GameShortcut extends KeyboardShortcut {
 interface ShortcutContext {
   id?: string | number;
   gameState?: string;
+  gameScheduleState?: string;
   gameType?: number;
   pathname?: string | null;
   periods?: number;
@@ -74,7 +75,7 @@ const buildShortcuts = (ctx: ShortcutContext): GameShortcut[] => {
           { key: ']', label: 'Next tab' },
         ]
       : []),
-    ...(ctx.gameState !== 'FUT' ? [{ key: 'f', label: 'Fullscreen mode' }] : []),
+    ...(ctx.gameScheduleState === 'OK' ? [{ key: 'f', label: 'Fullscreen mode' }] : []),
     ...(ctx.pathname?.endsWith('/play-by-play')
       ? periodShortcuts(ctx.periods, ctx.periodType)
       : []),
@@ -106,6 +107,7 @@ const GameSubPageNavigation: React.FC = () => {
   const { gameData } = useGameContext();
   const gameId = gameData?.game?.id;
   const gameState = gameData?.game?.gameState;
+  const gameScheduleState = gameData?.game?.gameScheduleState;
   const gameType = gameData?.game?.gameType;
   const periods = gameData?.game?.periodDescriptor?.number;
   const periodType = gameData?.game?.periodDescriptor?.periodType;
@@ -119,7 +121,15 @@ const GameSubPageNavigation: React.FC = () => {
       if (!isPlainKeyPress(e)) {
         return;
       }
-      const ctx = { id: gameId, gameState, gameType, pathname: activeRoute, periods, periodType };
+      const ctx = {
+        id: gameId,
+        gameState,
+        gameScheduleState,
+        gameType,
+        pathname: activeRoute,
+        periods,
+        periodType,
+      };
       const shortcut = buildShortcuts(ctx).find((s) => s.key === e.key && !s.displayOnly);
       if (!shortcut) {
         return;
@@ -141,7 +151,17 @@ const GameSubPageNavigation: React.FC = () => {
     window.addEventListener('keydown', onKey);
 
     return () => window.removeEventListener('keydown', onKey);
-  }, [gameId, gameState, gameType, periods, periodType, activeRoute, isCompanionOpen, router]);
+  }, [
+    gameId,
+    gameState,
+    gameScheduleState,
+    gameType,
+    periods,
+    periodType,
+    activeRoute,
+    isCompanionOpen,
+    router,
+  ]);
 
   const activeClasses = 'bg-slate-500/10 border-slate-500 border-b-2';
 
@@ -200,7 +220,7 @@ const GameSubPageNavigation: React.FC = () => {
         )}
       </div>
       <div className="order-first lg:order-last p-3 flex-fill text-center flex gap-4 mb-3 md:mb-0 justify-center items-center lg:justify-end">
-        {game.gameState !== 'FUT' && (
+        {game.gameScheduleState === 'OK' && (
           <button
             className="hidden font-bold underline md:inline"
             title="Fullscreen mode (F)"
@@ -265,6 +285,7 @@ const GameSubPageNavigation: React.FC = () => {
           shortcuts={buildShortcuts({
             id,
             gameState: game.gameState,
+            gameScheduleState: game.gameScheduleState,
             gameType: game.gameType,
             pathname: activeRoute,
             periods: game.periodDescriptor?.number,
